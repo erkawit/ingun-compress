@@ -81,7 +81,7 @@ class Page2 extends StatelessWidget {
                   if (even)
                     Expanded(child: SingleChildScrollView(child: side))
                   else
-                    SizedBox(width: box.maxWidth >= 1400 ? 440 : 380, child: SingleChildScrollView(child: side)),
+                    SizedBox(width: box.maxWidth >= 1400 ? 440 : 380, child: Align(alignment: Alignment.topCenter, child: side)),
                 ],
               ]),
             ),
@@ -91,15 +91,25 @@ class Page2 extends StatelessWidget {
 }
 
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.children});
+  const Panel({super.key, required this.children, this.foot});
   final List<Widget> children;
+
+  /// Stays in sight under the rest, which scrolls when there is little room.
+  final Widget? foot;
   @override
-  Widget build(BuildContext context) => _Card(
-        child: Padding(
-          padding: const EdgeInsets.all(18),
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final fits = box.hasBoundedHeight;
+        final body = Padding(
+          padding: EdgeInsets.fromLTRB(18, 18, 18, foot == null ? 18 : 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: children),
-        ),
-      );
+        );
+        return _Card(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            if (fits) Flexible(child: SingleChildScrollView(child: body)) else body,
+            if (foot != null) Padding(padding: const EdgeInsets.fromLTRB(18, 6, 18, 18), child: foot),
+          ]),
+        );
+      });
 }
 
 class _Card extends StatelessWidget {

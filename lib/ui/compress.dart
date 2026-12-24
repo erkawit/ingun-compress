@@ -155,10 +155,8 @@ class CompressPageState extends State<CompressPage> {
           ? null
           : made != null
               ? _result(context)
-              : Panel(children: [
-                  AbsorbPointer(absorbing: busy, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _choices(context))),
-                  if (error != null) Hint(error!, icon: Icons.error_outline, warn: true),
-                  const SizedBox(height: 16),
+              : Panel(foot: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                  if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Hint(error!, icon: Icons.error_outline, warn: true)),
                   if (busy)
                     Working(job!)
                   else
@@ -167,6 +165,8 @@ class CompressPageState extends State<CompressPage> {
                       icon: Icon(lock == Lock.none ? Icons.compress : Icons.lock_outline, size: 20),
                       label: Text(t(lock == Lock.none ? 'doCompress' : 'doLock')),
                     ),
+                ]), children: [
+                  AbsorbPointer(absorbing: busy, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _choices(context))),
                 ]),
     );
   }

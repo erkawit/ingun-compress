@@ -199,7 +199,13 @@ class OpenPageState extends State<OpenPage> {
           ? null
           : opened != null
               ? _result(context)
-              : Panel(children: [
+              : Panel(foot: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                  if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Hint(error!, icon: Icons.error_outline, warn: true)),
+                  if (job != null)
+                    Working(job!)
+                  else
+                    FilledButton.icon(onPressed: go, icon: const Icon(Icons.unarchive_outlined, size: 20), label: Text(chosen.isEmpty ? t(items.isEmpty ? 'extract' : 'extractAll') : t('extractChosen', [chosen.length]))),
+                ]), children: [
                   if (lock == 'password') ...[
                     PasswordField(control: pass, label: t('password'), onSubmit: go, autofocus: !phone),
                     const SizedBox(height: 16),
@@ -211,12 +217,6 @@ class OpenPageState extends State<OpenPage> {
                     const SizedBox(height: 16),
                   ],
                   SaveTo(folder: folder, onChanged: (d) => setState(() => folder = d)),
-                  if (error != null) Hint(error!, icon: Icons.error_outline, warn: true),
-                  const SizedBox(height: 16),
-                  if (job != null)
-                    Working(job!)
-                  else
-                    FilledButton.icon(onPressed: go, icon: const Icon(Icons.unarchive_outlined, size: 20), label: Text(chosen.isEmpty ? t(items.isEmpty ? 'extract' : 'extractAll') : t('extractChosen', [chosen.length]))),
                 ]),
     );
   }

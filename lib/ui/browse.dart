@@ -69,7 +69,7 @@ class BrowsePageState extends State<BrowsePage> {
         address.text = to;
         error = null;
         busy = false;
-        all = [
+        all = sorted([
           for (final x in l)
             Item(
               id: x['path'],
@@ -78,7 +78,7 @@ class BrowsePageState extends State<BrowsePage> {
               size: x['dir'] as bool ? null : x['size'],
               time: x['time'] == null ? null : DateTime.fromMillisecondsSinceEpoch((x['time'] as int) * 1000),
             ),
-        ];
+        ], SortBy.name, false);
         _filter();
       });
       if (app.folder != to) {

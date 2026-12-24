@@ -95,7 +95,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash tool/ci/android_smoke.sh
+          script: bash tool/ci/android_smoke.sh && (timeout 420 bash tool/ci/android_tour.sh; true)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: { name: android-pictures, path: shots/ }

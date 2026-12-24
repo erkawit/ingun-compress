@@ -123,7 +123,13 @@ class PicturesPageState extends State<PicturesPage> {
           ? null
           : done != null
               ? _result(context)
-              : Panel(children: [
+              : Panel(foot: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                  if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Hint(error!, icon: Icons.error_outline, warn: true)),
+                  if (busy)
+                    Working(job!)
+                  else
+                    FilledButton.icon(onPressed: go, icon: const Icon(Icons.photo_size_select_large, size: 20), label: Text(t('doShrink'))),
+                ]), children: [
                   AbsorbPointer(
                     absorbing: busy,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -157,12 +163,6 @@ class PicturesPageState extends State<PicturesPage> {
                       SaveTo(folder: folder, onChanged: (d) => setState(() => folder = d)),
                     ]),
                   ),
-                  if (error != null) Hint(error!, icon: Icons.error_outline, warn: true),
-                  const SizedBox(height: 16),
-                  if (busy)
-                    Working(job!)
-                  else
-                    FilledButton.icon(onPressed: go, icon: const Icon(Icons.photo_size_select_large, size: 20), label: Text(t('doShrink'))),
                 ]),
     );
   }
