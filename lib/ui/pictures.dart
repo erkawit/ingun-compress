@@ -44,7 +44,7 @@ class PicturesPageState extends State<PicturesPage> {
         done = null;        error = null;        folder = null;
       });
 
-  Future<void> pick() async => add(await pickPictures());
+  Future<void> pick() async => add(await tried(context, pickPictures()) ?? []);
 
   Future<void> go() async {
     final j = Job();
@@ -162,7 +162,7 @@ class PicturesPageState extends State<PicturesPage> {
     final cs = Theme.of(context).colorScheme;
     final ok = done!.where((r) => r['path'] != null).toList();
     final from = ok.fold(0, (a, r) => a + (r['from'] as int)), to = ok.fold(0, (a, r) => a + (r['to'] as int));
-    final less = from == 0 ? 0 : ((1 - to / from) * 100).round();
+    final less = from == 0 ? 0 : ((1 - to / from) * 100).floor();
     if (ok.isEmpty) return Panel(children: [Hint(errorText('empty')), ResultButtons(paths: const [], onAgain: reset, shareable: false)]);
     return Panel(children: [
       Row(children: [

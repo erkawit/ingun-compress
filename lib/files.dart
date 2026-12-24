@@ -29,9 +29,14 @@ Future<List<String>> openedFiles(void Function(List<String>) later) async {
   }
 }
 
-Future<List<String>> pickFiles() async => [for (final f in await openFiles()) f.path];
+Future<List<String>> _pick({bool many = true, bool pictures = false}) async =>
+    (await _system.invokeListMethod<String>('pick', {'many': many, 'pictures': pictures})) ?? [];
 
-Future<List<String>> pickPictures() async => [
+Future<List<String>> pickFiles() async => Platform.isAndroid ? _pick() : [for (final f in await openFiles()) f.path];
+
+Future<List<String>> pickPictures() async => Platform.isAndroid
+    ? _pick(pictures: true)
+    : [
       for (final f in await openFiles(acceptedTypeGroups: [
         XTypeGroup(label: t('pictures'), extensions: pictureExt.toList(), mimeTypes: const ['image/*'], uniformTypeIdentifiers: const ['public.image']),
       ]))
@@ -39,7 +44,7 @@ Future<List<String>> pickPictures() async => [
     ];
 
 /// Phones know no file type for most archives, so all files are offered.
-Future<String?> pickOne() async => (await openFile())?.path;
+Future<String?> pickOne() async => Platform.isAndroid ? (await _pick(many: false)).firstOrNull : (await openFile())?.path;
 
 Future<String?> pickFolder() => getDirectoryPath();
 

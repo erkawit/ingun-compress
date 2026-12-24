@@ -48,7 +48,7 @@ class OpenPageState extends State<OpenPage> {
   }
 
   Future<void> pick() async {
-    final f = await pickOne();
+    final f = await tried(context, pickOne());
     if (f != null) await load(f);
   }
 

@@ -41,6 +41,12 @@ class IngUnApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
+          // Android otherwise draws a grey band behind the clock.
+          builder: (context, child) => AnnotatedRegion(
+            value: (Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+                .copyWith(statusBarColor: Colors.transparent),
+            child: child!,
+          ),
           home: HomePage(files: files),
         ),
       );

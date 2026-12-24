@@ -167,7 +167,7 @@ class CompressPageState extends State<CompressPage> {
     );
   }
 
-  Future<void> pick() async => add(await pickFiles());
+  Future<void> pick() async => add(await tried(context, pickFiles()) ?? []);
   Future<void> pickDir() async {
     final d = await pickFolder();
     if (d != null) await add([d]);
@@ -250,7 +250,7 @@ class CompressPageState extends State<CompressPage> {
     final m = made!;
     final from = m['from'] as int, size = m['to'] as int;
     final path = m['path'] as String;
-    final less = from == 0 ? 0 : ((1 - size / from) * 100).round();
+    final less = from == 0 ? 0 : ((1 - size / from) * 100).floor();
     final skipped = (m['skipped'] as List).cast<String>();
     final cs = Theme.of(context).colorScheme;
     return Panel(children: [

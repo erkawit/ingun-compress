@@ -12,13 +12,14 @@ typed() { adb shell input text "$1"; sleep 1; if adb shell dumpsys input_method 
 adb shell settings put global hide_error_dialogs 1
 adb install test.apk
 for i in $(seq 30); do adb shell "mkdir -p $D && touch $D/.ready && rm $D/.ready" && break; sleep 2; done
-head -c 300000 /dev/zero | tr '\0' 'a' > sample.txt
-adb push sample.txt $D/sample.txt
+# An ending that Android does not know must survive too.
+head -c 300000 /dev/zero | tr '\0' 'a' > sample.ingdata
+adb push sample.ingdata $D/sample.ingdata
 adb push test/data/locked.ingun $D/locked.ingun
 adb shell cmd locale set-app-locales $P --locales th
 adb shell am start -W -n $P/.MainActivity; shot 1-start 8
 tap 'เพิ่มไฟล์'; shot 2-picker 4
-tap sample.txt; shot 3-file 4
+tap sample.ingdata; shot 3-file 4
 adb shell input swipe 540 1700 540 500 300; shot 4-options
 # The button at the end of the page, not the one in the bar.
 tap --last 'บีบอัด' || true
@@ -36,11 +37,10 @@ PY
   shot 5-after 5
 fi
 adb pull "$D/IngUn Compress/sample.zip" got.zip
-unzip -p got.zip sample.txt | cmp - sample.txt
+unzip -p got.zip sample.ingdata | cmp - sample.ingdata
 # A locked file: wrong password first.
 tap 'เปิดไฟล์'; tap 'เลือกไฟล์'; shot 6-picker 4
-tap locked.ingun; shot 7-locked 4
-adb shell uiautomator dump /sdcard/ui.xml; adb pull /sdcard/ui.xml shots/locked.xml
+tap locked.ingun; shot 7-locked 4; tap --see locked.ingun
 tap --field; typed wrong
 tap 'แตกไฟล์'; sleep 5; tap --see 'รหัสผ่านไม่ถูกต้อง'; shot 8-wrong
 tap --field; for i in $(seq 8); do adb shell input keyevent DEL; done

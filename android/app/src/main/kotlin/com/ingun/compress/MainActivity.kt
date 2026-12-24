@@ -1,6 +1,7 @@
 package com.ingun.compress
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -26,6 +27,7 @@ class MainActivity : FlutterActivity() {
     private val ui = Handler(Looper.getMainLooper())
     private var channel: MethodChannel? = null
     private var waiting: (() -> Unit)? = null
+    private var picking: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Copies of chosen files from last time, some of them unlocked.
@@ -47,6 +49,7 @@ class MainActivity : FlutterActivity() {
                         intent = Intent()
                         run { receive(i) }
                     }
+                    "pick" -> pick(call.argument<Boolean>("many")!!, call.argument<Boolean>("pictures")!!, result)
                     "publish" -> withPermission { run { publish(File(call.argument<String>("path")!!)) } }
                     else -> result.notImplemented()
                 }
@@ -71,6 +74,44 @@ class MainActivity : FlutterActivity() {
             Intent.ACTION_SEND_MULTIPLE -> i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM) ?: emptyList()
             else -> emptyList()
         }
+        return copy(uris)
+    }
+
+    /** Lets the person choose files. Unlike the usual plugin, this keeps their names and never holds a whole file in memory. */
+    private fun pick(many: Boolean, pictures: Boolean, result: MethodChannel.Result) {
+        if (picking != null) return result.success(emptyList<String>())
+        picking = result
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(if (pictures) "image/*" else "*/*")
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, many)
+        try {
+            startActivityForResult(i, PICK)
+        } catch (e: ActivityNotFoundException) {
+            picking = null
+            result.error("io", e.message, null)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK) return
+        val result = picking ?: return
+        picking = null
+        val many = data?.clipData
+        val uris = when {
+            resultCode != RESULT_OK -> emptyList()
+            many != null -> List(many.itemCount) { many.getItemAt(it).uri }
+            else -> listOfNotNull(data?.data)
+        }
+        work.execute {
+            val r = runCatching { copy(uris) }
+            ui.post { r.fold(result::success) { result.error("io", it.message, null) } }
+        }
+    }
+
+    private fun copy(uris: List<Uri>): List<String> {
         // Only other apps' content: a file path could point at this app's own keys.
         return uris.filter { it.scheme == "content" && it.authority?.startsWith(packageName) != true }.mapIndexed { n, uri ->
             val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
@@ -148,5 +189,9 @@ class MainActivity : FlutterActivity() {
         return contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         } ?: f.name
+    }
+
+    private companion object {
+        const val PICK = 2
     }
 }

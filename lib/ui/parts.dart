@@ -17,6 +17,16 @@ void say(BuildContext context, String text) {
 
 String explain(Object e) => e is CoreError ? errorText(e.code) : errorText('io');
 
+/// The answer, or null after telling the person what went wrong.
+Future<T?> tried<T>(BuildContext context, Future<T> work) async {
+  try {
+    return await work;
+  } catch (e) {
+    if (context.mounted) say(context, explain(e));
+    return null;
+  }
+}
+
 Future<void> copyText(BuildContext context, String text, String done) async {
   try {
     await Clipboard.setData(ClipboardData(text: text));

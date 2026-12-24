@@ -104,7 +104,7 @@ class KeysPage extends StatelessWidget {
         Wrap(spacing: 10, runSpacing: 10, children: [
           OutlinedButton.icon(
               onPressed: () async {
-                final f = await pickOne();
+                final f = await tried(context, pickOne());
                 if (f != null && context.mounted) await addPersonFile(context, f);
               },
               icon: const Icon(Icons.person_add_alt, size: 18),
@@ -159,7 +159,7 @@ class KeysPage extends StatelessWidget {
   }
 
   Future<void> _restore(BuildContext context) async {
-    final f = await pickOne();
+    final f = await tried(context, pickOne());
     if (f == null || !context.mounted) return;
     final ok = await showDialog<bool>(context: context, builder: (_) => _Restore(f));
     if ((ok ?? false) && context.mounted) say(context, t('keyRestored'));
