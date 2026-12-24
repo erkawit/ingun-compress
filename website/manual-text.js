@@ -7,7 +7,7 @@ window.MANUAL = {
 GROUPS: [G("start", "เริ่มต้น", "Getting started"), G("daily", "ใช้ทุกวัน", "Every day"), G("lock", "ล็อกและส่งไฟล์", "Lock and send"), G("help", "ปรับแต่งและช่วยเหลือ", "Settings and help")],
 
 // Screenshots that exist: name: [width, height]. Files are img/app/<desktop|android>-<name>-<light|dark>.webp
-SHOTS: { desktop: { folders: [1366, 768], inside: [1366, 768], compress: [1366, 768], person: [1366, 600], images: [1366, 600], keys: [1366, 400], settings: [1366, 330] }, android: {} },
+SHOTS: { desktop: { folders: [1366, 768], inside: [1366, 768], compress: [1366, 768], person: [1366, 600], images: [1366, 600], keys: [1366, 400], settings: [1366, 330] }, android: { inside: [680, 1470], images: [680, 1470], keys: [680, 1470], settings: [680, 1470] } },
 
 // [left %, top %, Thai name, English name, Thai text, English text], placed on the "folders" screenshot
 TOUR: { windows: [
@@ -117,12 +117,12 @@ en: { t: "Open and extract", s: "Look inside first, then take everything or just
 { id: "images", g: "daily", mood: "wink",
 th: { t: "ลดขนาดรูป", s: "ย่อทีละหลายรูป ให้ส่งและเก็บได้ง่ายขึ้น", b: `
 <h2>ทำทีละขั้น</h2><ol class="steps"><li>เปิดหน้า {{ลดขนาดรูป}} แล้วกด {{เพิ่มรูป}}</li><li>ที่ {{บันทึกเป็น}} เลือกแบบเดิม JPG, PNG หรือ WebP</li><li>ปรับ {{คุณภาพ}} และ {{ด้านยาวสุด}} ถ้าต้องการให้เล็กลงอีก</li><li>กด {{ลดขนาด}}</li></ol>
-<figure class="pic" data-shot="images" data-alt="หน้าลดขนาดรูป พร้อมตัวเลือกคุณภาพ"></figure>
+<figure class="pic" data-shot="images" data-alt="หน้าลดขนาดรูป พร้อมตัวเลือกก่อนบันทึก"></figure>
 <h2>เลือกชนิดไฟล์</h2><p>รูปถ่ายใช้ WebP หรือ JPG จะเล็กลงมาก ส่วน PNG เก็บภาพครบทุกจุด จึงเหมาะกับโลโก้หรือภาพหน้าจอ ภาพเคลื่อนไหวจะถูกข้ามไว้ และ HEIC กับ AVIF ยังย่อไม่ได้</p>
 <h2>ข้อมูลกล้องและพิกัด</h2><p>ปกติแอพจะลบข้อมูลที่บอกว่ารูปถ่ายที่ไหนออกให้ ถ้าอยากเก็บไว้ ให้เปิด {{เก็บข้อมูลกล้องและพิกัด}}</p>` },
 en: { t: "Shrink pictures", s: "Make many pictures smaller at once, so they are easier to send and keep", b: `
 <h2>Step by step</h2><ol class="steps"><li>Open {{Pictures}} and press {{Add pictures}}.</li><li>Under {{Save as}}, keep the same type or choose JPG, PNG or WebP.</li><li>Change {{Quality}} and {{Longest side}} to go smaller still.</li><li>Press {{Make smaller}}.</li></ol>
-<figure class="pic" data-shot="images" data-alt="The Pictures page, in Thai, with the quality choices"></figure>
+<figure class="pic" data-shot="images" data-alt="The Pictures page, in Thai, with the choices before saving"></figure>
 <h2>Choosing a type</h2><p>Photos shrink most as WebP or JPG. PNG keeps every pixel, which suits logos and screenshots. Animated pictures are left alone, and HEIC and AVIF cannot be shrunk yet.</p>
 <h2>Camera details and location</h2><p>The app normally removes details that tell where a photo was taken. To keep them, turn on {{Keep camera details and location}}.</p>` } },
 
