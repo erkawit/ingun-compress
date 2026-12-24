@@ -23,7 +23,7 @@ tap 'กุญแจ'; tap 'สร้างกุญแจ'; sleep 2
 tap --field 1; typed Prae; tap --field 2; typed demo-password-1; tap --field 3; typed demo-password-1
 shot key-create
 tap --last 'สร้าง'; sleep 6
-tap 'เพิ่มจากไฟล์'; sleep 3; tap friend.ingunpub; sleep 3; shot key-add; tap --last 'เพิ่ม'; sleep 5
+tap --last 'เพิ่มจากไฟล์'; sleep 3; tap friend.ingunpub; sleep 3; shot key-add; tap --last 'เพิ่ม'; sleep 5
 tap --last 'บีบอัด'; tap 'เพิ่มไฟล์'; sleep 3; tap 'งานเดือน'; sleep 3
 tap 'ส่งให้คนเดียว'; tap --last 'ผู้รับ'; tap --last 'ต้นน้ำ'; shot light-person
 tap --last 'ลดขนาดรูป'; tap 'เพิ่มรูป'; sleep 3; tap IMG_1; sleep 3
