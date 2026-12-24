@@ -12,8 +12,8 @@ if ($p.HasExited) { throw "The app closed with code $($p.ExitCode)" }
 (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null
 Start-Sleep 1; Shot '1-file'
 # The main button is the lowest thing in the right column; its place depends on the title bar.
-foreach ($y in 620, 600, 640, 580, 660) {
-  [Ui]::Click(960, $y); Start-Sleep 3
+foreach ($y in 555, 575, 535, 595, 515, 615) {
+  [Ui]::Click(840, $y); Start-Sleep 3
   if (Test-Path 'C:\Demo\รายงาน.zip') { break }
 }
 Shot '2-done'

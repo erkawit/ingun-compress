@@ -1,5 +1,7 @@
 #include "win32_window.h"
 
+#include <algorithm>
+
 #include <dwmapi.h>
 #include <flutter_windows.h>
 
@@ -134,10 +136,18 @@ bool Win32Window::Create(const std::wstring& title,
   UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
   double scale_factor = dpi / 96.0;
 
+  // Keeps the window on a small or magnified screen.
+  MONITORINFO info = {sizeof(MONITORINFO)};
+  GetMonitorInfo(monitor, &info);
+  const RECT& work = info.rcWork;
+  const int width = std::min<int>(Scale(size.width, scale_factor), work.right - work.left);
+  const int height = std::min<int>(Scale(size.height, scale_factor), work.bottom - work.top);
+  const int x = std::min<int>(work.left + Scale(origin.x, scale_factor), work.right - width);
+  const int y = std::min<int>(work.top + Scale(origin.y, scale_factor), work.bottom - height);
+
   HWND window = CreateWindow(
       window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
-      Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
-      Scale(size.width, scale_factor), Scale(size.height, scale_factor),
+      x, y, width, height,
       nullptr, nullptr, GetModuleHandle(nullptr), this);
 
   if (!window) {

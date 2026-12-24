@@ -28,7 +28,7 @@ const texts = <String, List<String>>{
   'addFolder': ['เพิ่มโฟลเดอร์', 'Add folder'],
   'clear': ['ล้างรายการ', 'Clear'],
   'remove': ['เอาออก', 'Remove'],
-  'nItems': ['{0} รายการ · {1}', '{0} items · {1}'],
+  'nItems': ['{0} รายการ · {1}', 'Items: {0} · {1}'],
   'folder': ['โฟลเดอร์', 'Folder'],
   'protect': ['การป้องกัน', 'Protection'],
   'lockNone': ['ไม่ล็อก', 'None'],
