@@ -7,6 +7,8 @@ D=/sdcard/Download
 mkdir -p shots
 shot() { sleep "${2:-2}"; adb exec-out screencap -p > "shots/$1.png"; }
 tap() { python3 tool/ci/tap.py "$@" || { shot error; adb logcat -d > shots/full-log.txt; exit 1; }; }
+# Back closes the keyboard, but leaves the app when there is none.
+typed() { adb shell input text "$1"; sleep 1; if adb shell dumpsys input_method | grep -q mInputShown=true; then adb shell input keyevent BACK; sleep 1; fi; }
 adb shell settings put global hide_error_dialogs 1
 adb install test.apk
 for i in $(seq 30); do adb shell "mkdir -p $D && touch $D/.ready && rm $D/.ready" && break; sleep 2; done
@@ -38,10 +40,11 @@ unzip -p got.zip sample.txt | cmp - sample.txt
 # A locked file: wrong password first.
 tap 'เปิดไฟล์'; tap 'เลือกไฟล์'; shot 6-picker 4
 tap locked.ingun; shot 7-locked 4
-tap 'รหัสผ่าน'; adb shell input text wrong; adb shell input keyevent BACK; sleep 1
+adb shell uiautomator dump /sdcard/ui.xml; adb pull /sdcard/ui.xml shots/locked.xml
+tap --field; typed wrong
 tap 'แตกไฟล์'; sleep 5; tap --see 'รหัสผ่านไม่ถูกต้อง'; shot 8-wrong
-tap 'รหัสผ่าน'; for i in $(seq 8); do adb shell input keyevent DEL; done
-adb shell input text open-sesame; adb shell input keyevent BACK; sleep 1
+tap --field; for i in $(seq 8); do adb shell input keyevent DEL; done
+typed open-sesame
 tap 'แตกไฟล์'; sleep 6; shot 9-open
 adb shell ls -R "'$D/IngUn Compress'" | tee shots/list.txt
 grep -q hello.txt shots/list.txt

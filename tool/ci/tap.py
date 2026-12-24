@@ -4,6 +4,7 @@ tap.py TEXT, tap.py --hold TEXT, or tap.py --drag TEXT ONTO_TEXT
 tap.py --end TEXT taps near the right end of it, where a file has its menu.
 tap.py --last TEXT taps the last place that has it.
 tap.py --pin TEXT drags it to the left edge, which opens the sidebar, and drops it there.
+tap.py --field taps the first box to type in.
 tap.py --see TEXT only checks that it is there.
 """
 import re
@@ -25,7 +26,7 @@ def find(want, last=False):
         seen = adb("exec-out", "cat", "/sdcard/ui.xml") or seen
         nodes = re.findall(r"<node[^>]*>", seen)
         for node in reversed(nodes) if last else nodes:
-            text = " ".join(re.findall(r'(?:text|content-desc)="([^"]*)"', node))
+            text = " ".join(re.findall(r'(?:text|content-desc|class)="([^"]*)"', node))
             box = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
             if want in text and box:
                 l, t, r, b = map(int, box.groups())
@@ -36,7 +37,7 @@ def find(want, last=False):
 
 
 how, *names = sys.argv[1:] if sys.argv[1].startswith("--") else ["", *sys.argv[1:]]
-at = [find(n, how == "--last") for n in names]
+at = [find(n, how == "--last") for n in names or ["android.widget.EditText"]]
 if how == "--see":
     sys.exit()
 if how == "--end":

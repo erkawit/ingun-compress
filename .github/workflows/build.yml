@@ -122,7 +122,7 @@ jobs:
         with: { name: android, path: dist/ }
 
   macos:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
@@ -150,6 +150,13 @@ jobs:
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', cache: true }
       - run: flutter pub get --enforce-lockfile
       - run: flutter build ios --release --no-codesign
+      - name: Say what the linker said
+        if: failure()
+        working-directory: core
+        env: { IPHONEOS_DEPLOYMENT_TARGET: '15.0' }
+        run: |
+          rustup target add aarch64-apple-ios
+          cargo build --release --locked --target aarch64-apple-ios 2>&1 | tail -30 | cut -c1-600
       - run: flutter build ios --simulator
       - run: bash tool/ci/ios_smoke.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -172,3 +179,23 @@ jobs:
           test -f out/IngUn-Compress.apk || { echo "::error::Add the INGUN_SIGNING_KEY secret, then run this again."; exit 1; }
           (cd out && sha256sum * > SHA256SUMS.txt)
           gh release upload "$GITHUB_REF_NAME" out/* --clobber --repo "$GITHUB_REPOSITORY"
+
+  # A draft that only people who can write to this repository see: the latest files to try.
+  preview:
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/app'
+    needs: [windows, sign, macos, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { path: in }
+      - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          mkdir out && cd in
+          for d in *; do case $d in
+            *-pictures) (cd "$d" && zip -qr "../../out/$d.zip" .) ;;
+            *) cp "$d"/* ../out/ ;;
+          esac; done
+          gh release view preview >/dev/null 2>&1 || gh release create preview --draft --title 'Preview (do not publish)' --notes 'The latest build of the app branch.'
+          gh release upload preview ../out/* --clobber
