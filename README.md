@@ -16,6 +16,7 @@ Compresses any file, makes pictures smaller, and locks files so they are safe to
 | Pictures out | JPG, PNG, WebP. Animated ones are left alone |
 | Password | .ingun, ZIP (AES-256), 7Z (AES-256) |
 | One person | .ingun, with public and private keys |
+| Folders | On computers the app starts in its own file browser, and can look inside archives and take out single files |
 
 ## How locking works
 

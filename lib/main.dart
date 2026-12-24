@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
 
+import 'files.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'ui/home.dart';
@@ -16,6 +17,7 @@ Future<void> main(List<String> args) async {
     yield LicenseEntryWithLineBreaks(['Rust'], await rootBundle.loadString('assets/rust.txt'));
   });
   await app.load();
+  await paintTitleBar(app.theme.name);
   runApp(IngUnApp(files: args));
 }
 

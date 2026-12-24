@@ -1,8 +1,10 @@
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Tab;
 
 import '../files.dart';
+import '../state.dart';
 import '../text.dart';
+import 'browse.dart';
 import 'compress.dart';
 import 'keys.dart';
 import 'open.dart';
@@ -16,36 +18,71 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
+enum Tab { files, compress, open, pictures, keys, settings }
+
 class _HomePageState extends State<HomePage> {
+  final browse = GlobalKey<BrowsePageState>();
   final compress = GlobalKey<CompressPageState>(), open = GlobalKey<OpenPageState>(), pictures = GlobalKey<PicturesPageState>();
-  int tab = 0;
+
+  /// Phones do not let an app look through their folders.
+  final tabs = [for (final x in Tab.values) if (!phone || x != Tab.files) x];
+  late Tab tab = tabs.first;
   bool over = false;
 
   @override
   void initState() {
     super.initState();
+    // Text and choices come from the settings, which no widget announces.
+    app.addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      take(widget.files);
+      // The Windows menu adds this to say that even an archive is to be compressed.
+      final files = widget.files.where((f) => f != '--compress').toList();
+      if (files.length < widget.files.length && files.isNotEmpty) {
+        begin(files);
+      } else {
+        take(files);
+      }
       take(await openedFiles(take));
     });
   }
 
-  void go(int i) => setState(() => tab = i);
+  @override
+  void dispose() {
+    app.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() => setState(() {});
+
+  void go(Tab x) {
+    // What other pages made shows up when coming back.
+    if (x == Tab.files && tab != Tab.files) browse.currentState?.refresh();
+    setState(() => tab = x);
+  }
+
+  void begin(List<String> files) {
+    go(Tab.compress);
+    compress.currentState!.begin(files);
+  }
+
+  void extract(String file) {
+    go(Tab.open);
+    open.currentState!.load(file);
+  }
 
   /// Files from outside go to the page that fits them.
   void take(List<String> files, {bool dropped = false}) {
     if (files.isEmpty || !mounted) return;
     final exts = files.map(extOf).toSet();
     if (exts.contains('ingunpub')) {
-      go(3);
+      go(Tab.keys);
       addPersonFile(context, files.firstWhere((f) => extOf(f) == 'ingunpub'));
-    } else if (files.length == 1 && (exts.single == 'ingun' || tab == 1 && dropped || !dropped && archiveExt.contains(exts.single))) {
-      go(1);
-      open.currentState!.load(files.single);
-    } else if (dropped && tab == 2) {
+    } else if (files.length == 1 && (exts.single == 'ingun' || tab == Tab.open && dropped || !dropped && archiveExt.contains(exts.single))) {
+      extract(files.single);
+    } else if (dropped && tab == Tab.pictures) {
       pictures.currentState!.add(files);
     } else {
-      go(0);
+      go(Tab.compress);
       compress.currentState!.add(files);
     }
   }
@@ -54,25 +91,40 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final items = [
-      (Icons.compress, t('compress')),
-      (Icons.unarchive_outlined, t('open')),
-      (Icons.photo_size_select_large, t('pictures')),
-      (Icons.key_outlined, t('keys')),
-      (Icons.settings_outlined, t('settings')),
+      for (final x in tabs)
+        switch (x) {
+          Tab.files => (Icons.folder_copy_outlined, t('files')),
+          Tab.compress => (Icons.compress, t('compress')),
+          Tab.open => (Icons.unarchive_outlined, t('open')),
+          Tab.pictures => (Icons.photo_size_select_large, t('pictures')),
+          Tab.keys => (Icons.key_outlined, t('keys')),
+          Tab.settings => (Icons.settings_outlined, t('settings')),
+        },
     ];
-    final pages = IndexedStack(index: tab, sizing: StackFit.expand, children: [
-      CompressPage(key: compress, onKeys: () => go(3)),
-      OpenPage(key: open, onKeys: () => go(3)),
-      PicturesPage(key: pictures),
-      const KeysPage(),
-      const SettingsPage(),
+    final pages = IndexedStack(index: tabs.indexOf(tab), sizing: StackFit.expand, children: [
+      for (final x in tabs)
+        switch (x) {
+          Tab.files => BrowsePage(
+              key: browse,
+              onCompress: begin,
+              onExtract: extract,
+              onShrink: (l) {
+                go(Tab.pictures);
+                pictures.currentState!.begin(l);
+              }),
+          Tab.compress => CompressPage(key: compress, onKeys: () => go(Tab.keys)),
+          Tab.open => OpenPage(key: open, onKeys: () => go(Tab.keys)),
+          Tab.pictures => PicturesPage(key: pictures),
+          Tab.keys => KeysPage(),
+          Tab.settings => SettingsPage(),
+        },
     ]);
     final wide = MediaQuery.sizeOf(context).width >= 720;
     final body = wide
         ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             NavigationRail(
-              selectedIndex: tab,
-              onDestinationSelected: go,
+              selectedIndex: tabs.indexOf(tab),
+              onDestinationSelected: (i) => go(tabs[i]),
               labelType: NavigationRailLabelType.all,
               minWidth: 96,
               leading: Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Image.asset('assets/icon.png', height: 56, semanticLabel: 'IngUn Compress')),
@@ -116,8 +168,8 @@ class _HomePageState extends State<HomePage> {
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
-              selectedIndex: tab,
-              onDestinationSelected: go,
+              selectedIndex: tabs.indexOf(tab),
+              onDestinationSelected: (i) => go(tabs[i]),
               destinations: [for (final (icon, label) in items) NavigationDestination(icon: Icon(icon), label: label)],
             ),
     );

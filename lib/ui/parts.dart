@@ -36,66 +36,125 @@ Future<void> copyText(BuildContext context, String text, String done) async {
   }
 }
 
-/// A page: files on the left and choices on the right, or one under the other.
+/// A page that uses the whole window: files on the left and choices on the
+/// right, or one under the other where there is little room.
 class Page2 extends StatelessWidget {
-  const Page2({super.key, required this.title, required this.sub, required this.main, this.side});
+  const Page2({super.key, required this.title, required this.sub, required this.main, this.side, this.even = false});
   final String title, sub;
   final Widget main;
   final Widget? side;
 
+  /// Two equal columns that scroll, for pages without a list of files.
+  final bool even;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final wide = box.maxWidth >= 820 && side != null;
+        final wide = box.maxWidth >= 820 && box.maxHeight >= 420;
         final th = Theme.of(context);
-        final pad = box.maxWidth < 600 ? 16.0 : 28.0;
+        final pad = box.maxWidth < 600 ? 16.0 : 24.0;
         final head = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Semantics(header: true, child: Text(title, style: th.textTheme.headlineSmall!.copyWith(fontWeight: FontWeight.w700))),
           const SizedBox(height: 2),
           Text(sub, style: TextStyle(color: th.colorScheme.onSurfaceVariant)),
         ]);
-        return SingleChildScrollView(
+        if (!wide) {
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(pad),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              head,
+              const SizedBox(height: 18),
+              main,
+              if (side != null) ...[const SizedBox(height: 16), side!],
+            ]),
+          );
+        }
+        return Padding(
           padding: EdgeInsets.all(pad),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: side == null ? 760 : 1120),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                head,
-                const SizedBox(height: 20),
-                if (wide)
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(child: main),
-                    const SizedBox(width: 20),
-                    SizedBox(width: 380, child: side),
-                  ])
-                else ...[
-                  main,
-                  if (side != null) ...[const SizedBox(height: 16), side!],
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            head,
+            const SizedBox(height: 18),
+            Expanded(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: even ? SingleChildScrollView(child: main) : main),
+                if (side != null) ...[
+                  const SizedBox(width: 18),
+                  if (even)
+                    Expanded(child: SingleChildScrollView(child: side))
+                  else
+                    SizedBox(width: box.maxWidth >= 1400 ? 440 : 380, child: SingleChildScrollView(child: side)),
                 ],
               ]),
             ),
-          ),
+          ]),
         );
       });
 }
 
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.children, this.color});
+  const Panel({super.key, required this.children});
   final List<Widget> children;
-  final Color? color;
+  @override
+  Widget build(BuildContext context) => _Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: children),
+        ),
+      );
+}
+
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+  final Widget child;
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Material(
-      color: color ?? cs.surface,
+      color: cs.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cs.outlineVariant)),
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-      ),
+      child: child,
     );
   }
+}
+
+/// A heading over many rows. Fills the height it is given, or grows inside a page that scrolls.
+class ListPanel extends StatelessWidget {
+  const ListPanel({super.key, required this.head, required this.count, required this.row});
+  final Widget head;
+  final int count;
+  final Widget Function(int) row;
+
+  /// A page that scrolls builds every row, so it shows only the first ones.
+  static const most = 200;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final fill = box.hasBoundedHeight;
+        final top = Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 10), child: head);
+        return _Card(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min, children: [
+            top,
+            const Divider(),
+            if (fill)
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(18, 6, 12, 12),
+                  itemExtent: 48,
+                  itemCount: count,
+                  itemBuilder: (_, i) => row(i),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 6, 12, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  for (var i = 0; i < min(count, most); i++) row(i),
+                  if (count > most) Hint(t('more', [count - most])),
+                ]),
+              ),
+          ]),
+        );
+      });
 }
 
 class Label extends StatelessWidget {
@@ -163,21 +222,26 @@ class DropZone extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Material(
-      color: cs.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cs.outlineVariant, width: 1.5)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: phone ? 36 : 72, horizontal: 20),
-          child: Column(children: [
-            CircleAvatar(radius: 34, backgroundColor: cs.primaryContainer, child: Icon(icon, size: 34, color: cs.onPrimaryContainer)),
-            const SizedBox(height: 16),
-            Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 18),
-            Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: buttons),
-          ]),
+    return LayoutBuilder(
+      builder: (context, box) => Material(
+        color: cs.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cs.outlineVariant, width: 1.5)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Center(
+            heightFactor: box.hasBoundedHeight ? null : 1,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                CircleAvatar(radius: 40, backgroundColor: cs.primaryContainer, child: Icon(icon, size: 40, color: cs.onPrimaryContainer)),
+                const SizedBox(height: 18),
+                Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 20),
+                Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: buttons),
+              ]),
+            ),
+          ),
         ),
       ),
     );
@@ -203,7 +267,7 @@ class FileRow extends StatelessWidget {
     return SizedBox(
       height: 48,
       child: Row(children: [
-        Icon(dir ? Icons.folder_rounded : iconFor(name), size: 22, color: dir ? const Color(0xFFE5A93C) : cs.onSurfaceVariant),
+        FileIcon(name: name, dir: dir),
         const SizedBox(width: 12),
         Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis)),
         const SizedBox(width: 12),
@@ -211,6 +275,27 @@ class FileRow extends StatelessWidget {
         if (onRemove != null) IconButton(onPressed: onRemove, icon: const Icon(Icons.close, size: 18), tooltip: t('remove')),
       ]),
     );
+  }
+}
+
+class FileIcon extends StatelessWidget {
+  const FileIcon({super.key, required this.name, required this.dir});
+  final String name;
+  final bool dir;
+  @override
+  Widget build(BuildContext context) {
+    final icon = dir ? Icons.folder_rounded : iconFor(name);
+    final color = switch (icon) {
+      Icons.folder_rounded => const Color(0xFFE5A93C),
+      Icons.image_outlined => const Color(0xFF3B82F6),
+      Icons.lock_outline || Icons.folder_zip_outlined => Theme.of(context).colorScheme.primary,
+      Icons.movie_outlined => const Color(0xFFA855F7),
+      Icons.music_note_outlined => const Color(0xFFEC4899),
+      Icons.picture_as_pdf_outlined => const Color(0xFFE05252),
+      Icons.article_outlined => const Color(0xFF5B8DB8),
+      _ => Theme.of(context).colorScheme.onSurfaceVariant,
+    };
+    return Icon(icon, size: 22, color: color);
   }
 }
 

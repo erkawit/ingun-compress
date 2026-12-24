@@ -374,6 +374,41 @@ fn other_programs_agree() {
     }
 }
 
+#[test]
+fn takes_only_what_was_chosen() {
+    let d = tempfile::tempdir().unwrap();
+    let s = sample(d.path());
+    for (format, lock) in [("zip", json!("none")), ("7z", json!("none")), ("tar.gz", json!("none")), ("zip", json!({"password": "p@ss"})), ("7z", json!({"password": "p@ss"}))] {
+        let out = d.path().join("x").with_extension(format);
+        let f = pack(&[&s], out, format, lock).unwrap();
+        for (only, files) in [("งาน 2026/รายงาน.txt", 1), ("งาน 2026/ย่อย/", 2), ("งาน 2026\\empty.dat", 1), ("งาน 2026/รายงาน", 0)] {
+            let to = tempfile::tempdir().unwrap();
+            let r = ask(json!({"do": "unpack", "path": f, "dest": to.path(), "password": "p@ss", "only": [only]}));
+            if files == 0 {
+                assert_eq!(r.unwrap_err(), "empty", "{format} {only}");
+                nothing_left(to.path());
+            } else {
+                assert_eq!(r.unwrap()["files"], files, "{format} {only}");
+                assert!(to.path().join(only.trim_end_matches('/').replace('\\', "/")).exists(), "{format} {only}");
+            }
+        }
+    }
+}
+
+#[test]
+fn lists_folders() {
+    let d = tempfile::tempdir().unwrap();
+    let s = sample(d.path());
+    let l = ask(json!({"do": "list", "path": s})).unwrap();
+    let report = l.as_array().unwrap().iter().find(|e| e["name"] == "รายงาน.txt").unwrap();
+    assert_eq!((report["dir"].as_bool(), report["time"].as_u64().unwrap() > 1_700_000_000), (Some(false), true));
+    assert!(report["size"].as_u64().unwrap() > 100_000);
+    assert!(l.as_array().unwrap().iter().any(|e| e["name"] == "ย่อย" && e["dir"] == true));
+    assert_eq!(ask(json!({"do": "list", "path": s.join("ไม่มี")})).unwrap_err(), "not_found");
+    let p = ask(json!({"do": "places"})).unwrap();
+    assert!(p.as_array().unwrap().iter().any(|e| e["kind"] == "drive"));
+}
+
 /// The README promises that the standard tools open these files as well.
 #[test]
 fn age_agrees() {

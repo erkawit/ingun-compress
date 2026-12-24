@@ -23,7 +23,7 @@ class PicturesPageState extends State<PicturesPage> {
   List<Map<String, dynamic>>? done;
 
   Future<void> add(List<String> paths) async {
-    if (job != null) return;
+    if (job != null) return say(context, t('waitForJob'));
     if (done != null) reset();
     for (final x in paths) {
       if (files.any((f) => f.path == x) || !pictureExt.contains(extOf(x))) continue;
@@ -39,9 +39,17 @@ class PicturesPageState extends State<PicturesPage> {
     if (mounted) setState(() => error = null);
   }
 
+  /// Starts over with these, unlike [add].
+  Future<void> begin(List<String> paths) async {
+    if (job == null) reset();
+    await add(paths);
+  }
+
   void reset() => setState(() {
         files.clear();
-        done = null;        error = null;        folder = null;
+        done = null;
+        error = null;
+        folder = null;
       });
 
   Future<void> pick() async => add(await tried(context, pickPictures()) ?? []);
@@ -91,25 +99,26 @@ class PicturesPageState extends State<PicturesPage> {
               onTap: pick,
               buttons: [FilledButton.icon(onPressed: pick, icon: const Icon(Icons.add_photo_alternate_outlined, size: 20), label: Text(t('addPictures')))],
             )
-          : Panel(children: [
-              Row(children: [
+          : ListPanel(
+              head: Row(children: [
                 Expanded(child: Text(t('nItems', [files.length, bytes(total)]), style: const TextStyle(fontWeight: FontWeight.w600))),
                 if (!busy && done == null) ...[
                   IconButton(onPressed: pick, icon: const Icon(Icons.add_photo_alternate_outlined), tooltip: t('addPictures')),
                   IconButton(onPressed: reset, icon: const Icon(Icons.delete_sweep_outlined), tooltip: t('clear')),
                 ],
               ]),
-              const Divider(height: 16),
-              if (done != null)
-                for (final r in done!.take(500))
-                  FileRow(name: p.basename(r['source']), detail: _outcome(r), warn: !const {'smaller', 'kept', 'animated'}.contains(r['state']))
-              else
-                for (final f in files.take(500))
-                  FileRow(
-                      name: f.name,
-                      detail: bytes(f.size),
-                      onRemove: busy ? null : () => files.length == 1 ? reset() : setState(() => files.remove(f))),
-            ]),
+              count: done?.length ?? files.length,
+              row: (i) {
+                if (done != null) {
+                  final r = done![i];
+                  return FileRow(name: p.basename(r['source']), detail: _outcome(r), warn: !const {'smaller', 'kept', 'animated'}.contains(r['state']));
+                }
+                final f = files[i];
+                return FileRow(
+                    name: f.name,
+                    detail: bytes(f.size),
+                    onRemove: busy ? null : () => files.length == 1 ? reset() : setState(() => files.remove(f)));
+              }),
       side: files.isEmpty
           ? null
           : done != null

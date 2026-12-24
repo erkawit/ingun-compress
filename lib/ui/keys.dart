@@ -10,7 +10,9 @@ import '../text.dart';
 import 'parts.dart';
 
 class KeysPage extends StatelessWidget {
-  const KeysPage({super.key});
+  // Not const: a page that never changes would keep its old language.
+  // ignore: prefer_const_constructors_in_immutables
+  KeysPage({super.key});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -18,11 +20,9 @@ class KeysPage extends StatelessWidget {
         builder: (context, _) => Page2(
           title: t('keysTitle'),
           sub: t('keysSub'),
-          main: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            app.me == null ? _noKey(context) : _mine(context, app.me!),
-            const SizedBox(height: 16),
-            _people(context),
-          ]),
+          even: true,
+          main: app.me == null ? _noKey(context) : _mine(context, app.me!),
+          side: _people(context),
         ),
       );
 

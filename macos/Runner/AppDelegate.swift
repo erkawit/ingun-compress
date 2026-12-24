@@ -11,6 +11,12 @@ class AppDelegate: FlutterAppDelegate {
   func connect(_ messenger: FlutterBinaryMessenger) {
     let c = FlutterMethodChannel(name: "ingun/system", binaryMessenger: messenger)
     c.setMethodCallHandler { [weak self] call, result in
+      if call.method == "theme" {
+        // The title bar follows the app; nil follows the system.
+        let names: [String: NSAppearance.Name] = ["dark": .darkAqua, "light": .aqua]
+        NSApp.appearance = (call.arguments as? String).flatMap { names[$0] }.flatMap { NSAppearance(named: $0) }
+        return result(nil)
+      }
       guard call.method == "opened", let self else { return result(FlutterMethodNotImplemented) }
       self.ready = true
       result(self.waiting)

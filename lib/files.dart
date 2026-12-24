@@ -82,6 +82,26 @@ Future<void> reveal(String path) async {
   }
 }
 
+/// Opens a file with whatever program it belongs to.
+Future<void> openWithSystem(String path) async {
+  final (tool, args) = switch (Platform.operatingSystem) {
+    'windows' => ('explorer.exe', [path]),
+    'macos' => ('open', [path]),
+    _ => ('xdg-open', [path]),
+  };
+  await Process.start(tool, args, mode: ProcessStartMode.detached);
+}
+
+/// Colors the title bar to match the app instead of the system.
+Future<void> paintTitleBar(String theme) async {
+  if (!Platform.isWindows && !Platform.isMacOS) return;
+  try {
+    await _system.invokeMethod<void>('theme', theme);
+  } on MissingPluginException {
+    // Tests have no window.
+  }
+}
+
 final bool canShare = !Platform.isLinux;
 
 Future<void> share(List<String> paths, {String? subject, Rect? from}) =>

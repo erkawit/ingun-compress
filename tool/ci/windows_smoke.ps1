@@ -27,5 +27,22 @@ Start-Process C:\Demo\locked.ingun; Start-Sleep 10; Shot '3-double-click'
 $n = @(Get-Process IngUnCompress -ErrorAction SilentlyContinue)
 if ($n.Count -ne 1) { throw 'The double click did not start the app' }
 Stop-Process $n
+# On its own the app shows folders, and colors change at once, the title bar too.
+$p = Start-Process $exe -PassThru; Start-Sleep 10
+(New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null; Start-Sleep 1; Shot '4-folders'
+[Ui]::Click(48, 551); Start-Sleep 1; [Ui]::Click(467, 268); Start-Sleep 2; Shot '5-dark'
+$saved = Get-ChildItem $env:APPDATA -Recurse -Filter ingun.json -ErrorAction SilentlyContinue | Select-Object -First 1
+if ((Get-Content $saved.FullName -Raw | ConvertFrom-Json).theme -ne 'dark') { throw 'The colors did not change' }
+[Ui]::Click(48, 161); Start-Sleep 2; Shot '6-dark-folders'
+Stop-Process $p
+# The right-click menu, run the way Explorer does.
+foreach ($k in '*\shell\IngUnCompress', 'Directory\shell\IngUnCompress', 'SystemFileAssociations\.zip\shell\IngUnOpen') {
+  $r = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Software\Classes\$k\command")
+  if (-not $r) { throw "No menu at $k" }
+  Write-Host ([Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Software\Classes\$k").GetValue('')) $r.GetValue('')
+}
+# Even an archive is compressed again when the menu asks for it.
+$p = Start-Process $exe '--compress "C:\Demo\รายงาน.zip"' -PassThru; Start-Sleep 10; Shot '7-menu'
+Stop-Process $p
 Start-Process "$env:LOCALAPPDATA\Programs\IngUn Compress\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait; Start-Sleep 3
 if (Test-Path $exe) { throw 'Uninstalling left the app' }

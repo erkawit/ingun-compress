@@ -23,6 +23,9 @@ class AppState extends ChangeNotifier {
   late Directory _dir;
   String? lang;
   ThemeMode theme = ThemeMode.system;
+
+  /// Where the file browser was last.
+  String? folder;
   final List<Person> people = [];
   Person? me;
   bool unlocked = false;
@@ -40,6 +43,7 @@ class AppState extends ChangeNotifier {
     try {
       final j = jsonDecode(await _file.readAsString()) as Map<String, dynamic>;
       lang = j['lang'] as String?;
+      folder = j['folder'] as String?;
       theme = ThemeMode.values.asNameMap()[j['theme']] ?? ThemeMode.system;
       for (final x in j['people'] as List? ?? []) {
         // Reads the key again, so an edited file cannot pass one off under another code.
@@ -68,10 +72,15 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> save() async {
-    final temp = File('${_file.path}.tmp');
-    await temp.writeAsString(jsonEncode({'lang': lang, 'theme': theme.name, 'people': people}), flush: true);
-    await temp.rename(_file.path);
+  /// At once, so that two quick changes cannot fight over the same file.
+  void save() {
+    try {
+      File('${_file.path}.tmp')
+        ..writeAsStringSync(jsonEncode({'lang': lang, 'theme': theme.name, 'folder': folder, 'people': people}), flush: true)
+        ..renameSync(_file.path);
+    } on FileSystemException catch (e) {
+      debugPrint('Settings: $e');
+    }
   }
 
   void set(void Function() change) {

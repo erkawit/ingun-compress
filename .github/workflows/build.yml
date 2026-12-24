@@ -177,7 +177,7 @@ jobs:
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           mkdir out && for s in windows android macos; do cp in/$s/* out/; done
-          test -f out/IngUn-Compress.apk || { echo "::error::Add the INGUN_SIGNING_KEY secret, then run this again."; exit 1; }
+          test -f out/IngUn-Compress.apk || { echo "::warning::No INGUN_SIGNING_KEY, so the files attached by hand stay as they are."; exit 0; }
           (cd out && sha256sum * > SHA256SUMS.txt)
           gh release upload "$GITHUB_REF_NAME" out/* --clobber --repo "$GITHUB_REPOSITORY"
 

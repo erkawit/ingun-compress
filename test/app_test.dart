@@ -10,6 +10,7 @@ import 'package:ingun_compress/main.dart';
 import 'package:ingun_compress/state.dart';
 import 'package:ingun_compress/text.dart';
 import 'package:ingun_compress/ui/parts.dart';
+import 'package:ingun_compress/ui/table.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -163,13 +164,93 @@ void main() {
     await w.runAsync(app.lock);
   });
 
+  testWidgets('language and colors change at once', (w) async {
+    await start(w, const Size(1300, 800));
+    await tap(w, find.byIcon(Icons.settings_outlined));
+    T chosen<T>() => w.widget<Choice<T>>(find.byType(Choice<T>)).value;
+    for (final (mode, word) in [(ThemeMode.dark, 'themeDark'), (ThemeMode.light, 'themeLight'), (ThemeMode.system, 'themeSystem'), (ThemeMode.dark, 'themeDark')]) {
+      await tap(w, find.text(t(word)));
+      await w.pump(const Duration(milliseconds: 400));
+      expect(chosen<ThemeMode>(), mode);
+      if (mode != ThemeMode.system) {
+        expect(Theme.of(w.element(find.byType(Choice<ThemeMode>))).brightness, mode == ThemeMode.dark ? Brightness.dark : Brightness.light);
+      }
+    }
+    for (final (lang, title) in [('English', 'Settings'), ('ไทย', 'ตั้งค่า'), ('English', 'Settings')]) {
+      await tap(w, find.text(lang));
+      expect(find.text(title), findsNWidgets(2), reason: 'the menu and the heading');
+    }
+    // Pages that were built before the change must follow too.
+    for (final (icon, title) in [
+      (Icons.compress, 'Compress files'),
+      (Icons.unarchive_outlined, 'Open an archive'),
+      (Icons.photo_size_select_large, 'Make pictures smaller'),
+      (Icons.key_outlined, 'Keys and people'),
+    ]) {
+      await tap(w, find.descendant(of: find.byType(NavigationRail), matching: find.byIcon(icon)));
+      expect(find.text(title), findsOneWidget);
+    }
+    await tap(w, find.byIcon(Icons.folder_copy_outlined));
+    expect(sees('Search this folder'), isTrue);
+    app.theme = ThemeMode.system;
+  });
+
+  testWidgets('look through folders, compress from there, and take one file out', (w) async {
+    for (final n in ['10. สิบ.txt', '9. เก้า.txt']) {
+      make(n);
+    }
+    Directory(p.join(dir.path, 'งาน', 'ย่อย')).createSync(recursive: true);
+    make('งาน/ใน.txt', 'ข้างใน');
+    make('งาน/ย่อย/ลึก.txt', 'ลึก');
+    await w.runAsync(() => app.load(dir: Directory(p.join(dir.path, 'state'))));
+    app.folder = dir.path;
+    await start(w, const Size(1300, 800), fresh: false);
+    await until(w, () => sees('9. เก้า.txt'), 'the folder');
+    double y(String s) => w.getTopLeft(find.text(s)).dy;
+    expect(y('งาน') < y('9. เก้า.txt') && y('9. เก้า.txt') < y('10. สิบ.txt'), isTrue);
+
+    // Into a folder and back up
+    Future<void> twice(String s) async {
+      await w.tap(find.text(s));
+      await w.pump(const Duration(milliseconds: 50));
+      await w.tap(find.text(s));
+      await w.pump(const Duration(milliseconds: 50));
+    }
+
+    await twice('งาน');
+    await until(w, () => sees('ใน.txt'), 'the inner folder');
+    await w.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await until(w, () => sees('9. เก้า.txt'), 'the outer folder');
+
+    await tap(w, find.text('งาน'));
+    await tap(w, find.widgetWithText(FilledButton, t('doCompress')));
+    await until(w, () => sees(t('compressTitle')), 'the page');
+    await until(w, () => find.widgetWithText(FilledButton, t('doCompress')).evaluate().isNotEmpty, 'the button');
+    await tap(w, find.widgetWithText(FilledButton, t('doCompress')));
+    await until(w, () => sees(t('done')), 'the archive');
+
+    // The new file is there on return, and opens by a double click.
+    await tap(w, find.byIcon(Icons.folder_copy_outlined));
+    await until(w, () => sees('งาน.zip'), 'the archive in the list');
+    await twice('งาน.zip');
+    await until(w, () => sees(t('extractAll')), 'the archive');
+    await twice('งาน');
+    await until(w, () => sees('ใน.txt'), 'its contents');
+    await tap(w, find.text('ใน.txt'));
+    await tap(w, find.text(t('extractChosen', [1])));
+    await until(w, () => sees(t('done')), 'the file');
+    final out = Directory(dir.path).listSync(recursive: true).whereType<File>().where((f) => p.basename(f.path) == 'ใน.txt');
+    expect(out.length, 2);
+    expect(Directory(dir.path).listSync(recursive: true).where((f) => p.basename(f.path) == 'ลึก.txt').length, 1);
+  });
+
   testWidgets('settings and people survive a restart', (w) async {
     await start(w, const Size(400, 800));
     await w.runAsync(() async {
       final k = await ask('key_create', {'file': p.join(dir.path, 'x.ingunkey'), 'name': 'x', 'password': 'password x'});
       app.people.add(Person(k['id'], k['key'], k['fingerprint'], 'เอ็กซ์'));
       app.theme = ThemeMode.dark;
-      await app.save();
+      app.save();
       app.theme = ThemeMode.light;
       await app.load(dir: Directory(p.join(dir.path, 'state')));
     });
@@ -190,7 +271,7 @@ void main() {
         for (final l in ['lockPassword', 'lockPerson', 'lockNone']) {
           await tap(w, find.text(t(l)));
         }
-        for (final icon in [Icons.unarchive_outlined, Icons.photo_size_select_large, Icons.key_outlined, Icons.settings_outlined]) {
+        for (final icon in [Icons.folder_copy_outlined, Icons.unarchive_outlined, Icons.photo_size_select_large, Icons.key_outlined, Icons.settings_outlined]) {
           await tap(w, find.byIcon(icon));
         }
         await w.pumpWidget(const SizedBox());
@@ -199,6 +280,7 @@ void main() {
   }
 
   test('small things', () {
+    expect((['10', '9', 'b2', 'B1', 'ข', 'ก']..sort(compareNames)), ['9', '10', 'B1', 'b2', 'ก', 'ข']);
     expect(strength('password1234'), lessThan(40));
     expect(strength('aaaaaaaaaaaaaaaa'), lessThan(40));
     expect(strength(makePassword()), greaterThan(65));

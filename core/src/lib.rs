@@ -1,5 +1,6 @@
 //! The part of IngUn Compress that handles files. The app talks to it through
 //! three C functions and JSON.
+pub mod folders;
 pub mod job;
 pub mod keys;
 pub mod pack;
@@ -31,7 +32,11 @@ enum Ask {
         lock: pack::Lock,
     },
     Inspect { path: PathBuf },
-    Unpack { job: u64, path: PathBuf, dest: PathBuf, password: Option<String> },
+    Unpack { job: u64, path: PathBuf, dest: PathBuf, password: Option<String>, #[serde(default)] only: Vec<String> },
+    /// The usual folders and the drives.
+    Places,
+    /// What is in a folder.
+    List { path: PathBuf },
     Pictures { job: u64, inputs: Vec<PathBuf>, dest: Option<PathBuf>, options: pictures::Options },
     KeyCreate { file: PathBuf, name: String, password: String },
     KeyRead { file: PathBuf },
@@ -59,8 +64,10 @@ fn run(ask: Ask) -> Res<Value> {
             ok(json!({ "path": m.path, "from": m.from, "to": m.to, "skipped": m.skipped }))
         }
         Ask::Inspect { path } => ok(serde_json::to_value(unpack::inspect(&path)?).unwrap()),
-        Ask::Unpack { job: id, path, dest, password } => {
-            ok(serde_json::to_value(unpack::unpack(&path, &dest, password.as_deref(), &job::job(id))?).unwrap())
+        Ask::Places => ok(serde_json::to_value(folders::places()).unwrap()),
+        Ask::List { path } => ok(serde_json::to_value(folders::list(&path)?).unwrap()),
+        Ask::Unpack { job: id, path, dest, password, only } => {
+            ok(serde_json::to_value(unpack::unpack(&path, &dest, password.as_deref(), &only, &job::job(id))?).unwrap())
         }
         Ask::Pictures { job: id, inputs, dest, options } => {
             ok(serde_json::to_value(pictures::shrink_all(&inputs, dest.as_deref(), &options, &job::job(id))?).unwrap())

@@ -112,7 +112,7 @@ pub struct Info {
     pub bytes: u64,
 }
 
-const SHOWN: usize = 1000;
+const SHOWN: usize = 50_000;
 
 pub fn inspect(path: &Path) -> Res<Info> {
     let kind = detect(path)?;
@@ -194,18 +194,20 @@ pub struct Opened {
 
 /// Unpacks into a hidden folder first, so a wrong password, a bad signature or
 /// a damaged archive leaves nothing behind.
-pub fn unpack(path: &Path, dest: &Path, password: Option<&str>, job: &Job) -> Res<Opened> {
-    let r = unpack_inner(path, dest, password, job);
+/// With `only`, takes just those files and folders.
+pub fn unpack(path: &Path, dest: &Path, password: Option<&str>, only: &[String], job: &Job) -> Res<Opened> {
+    let r = unpack_inner(path, dest, password, only, job);
     if job.cancel.load(Relaxed) { fail("cancelled", "") } else { r }
 }
 
-fn unpack_inner(path: &Path, dest: &Path, password: Option<&str>, job: &Job) -> Res<Opened> {
+fn unpack_inner(path: &Path, dest: &Path, password: Option<&str>, only: &[String], job: &Job) -> Res<Opened> {
     let kind = detect(path)?;
     let password = password.filter(|p| !p.is_empty()).map(keys::password);
     let password = password.as_deref();
     job.total.store(fs::metadata(path)?.len(), Relaxed);
     let temp = DraftDir::new(dest)?;
-    let mut to = Target { root: temp.0.clone(), job, files: 0, bytes: 0, skipped: vec![], times: vec![] };
+    let only = only.iter().map(|n| plain(n)).collect();
+    let mut to = Target { root: temp.0.clone(), only, job, files: 0, bytes: 0, skipped: vec![], times: vec![] };
     let (mut from, mut lock) = (None, "none");
     let file = || -> io::Result<_> { Ok(job.read(File::open(path)?)) };
     let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
@@ -261,6 +263,7 @@ fn unpack_inner(path: &Path, dest: &Path, password: Option<&str>, job: &Job) -> 
 /// Where entries go. Creates plain files and folders only, never links.
 struct Target<'a> {
     root: PathBuf,
+    only: Vec<String>,
     job: &'a Job,
     files: usize,
     bytes: u64,
@@ -268,7 +271,17 @@ struct Target<'a> {
     times: Vec<(PathBuf, i64)>,
 }
 
+/// A name inside an archive without the differences that archivers make.
+fn plain(name: &str) -> String {
+    name.split(['/', '\\']).filter(|p| !p.is_empty() && *p != ".").collect::<Vec<_>>().join("/")
+}
+
 impl Target<'_> {
+    fn wants(&self, name: &str) -> bool {
+        let n = plain(name);
+        self.only.is_empty() || self.only.iter().any(|o| n.strip_prefix(o.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('/')))
+    }
+
     fn place(&mut self, name: &str) -> Option<PathBuf> {
         let p = safe_relative(name, cfg!(windows)).map(|r| self.root.join(r));
         if p.is_none() {
@@ -278,12 +291,14 @@ impl Target<'_> {
     }
 
     fn skip(&mut self, name: &str) {
-        self.skipped.push(name.to_owned());
+        if self.wants(name) {
+            self.skipped.push(name.to_owned());
+        }
     }
 
     fn dir(&mut self, name: &str) -> Res<()> {
         // "./" is common and harmless.
-        if name.split(['/', '\\']).all(|p| p.is_empty() || p == ".") {
+        if plain(name).is_empty() || !self.wants(name) {
             return Ok(());
         }
         if let Some(p) = self.place(name) {
@@ -294,6 +309,11 @@ impl Target<'_> {
 
     fn file(&mut self, name: &str, mode: Option<u32>, time: Option<i64>, from: &mut dyn Read) -> Res<()> {
         self.job.start(name)?;
+        if !self.wants(name) {
+            // A solid archive has to be read through to reach what follows.
+            io::copy(from, &mut io::sink())?;
+            return Ok(());
+        }
         let Some(p) = self.place(name) else { return Ok(()) };
         if let Some(d) = p.parent() {
             fs::create_dir_all(d)?;
@@ -372,7 +392,9 @@ fn zip(path: &Path, password: Option<&str>, to: &mut Target) -> Res<bool> {
         };
         let f = if crypt { z.by_index_decrypt(i, password.unwrap().as_bytes()) } else { z.by_index(i) };
         let f = f.map_err(zip_fail)?;
-        if f.is_dir() {
+        if !to.wants(&name) {
+            to.job.add(f.size());
+        } else if f.is_dir() {
             to.dir(&name)?;
         } else if f.is_symlink() {
             to.skip(&name);
@@ -515,6 +537,8 @@ fn rar(path: &Path, password: Option<&str>, to: &mut Target) -> Res<bool> {
         to.job.start(&name)?;
         open = if dir {
             to.dir(&name)?;
+            at.skip().map_err(wrong)?
+        } else if !to.wants(&name) {
             at.skip().map_err(wrong)?
         } else if let Some(p) = to.place(&name) {
             fs::create_dir_all(p.parent().unwrap())?;

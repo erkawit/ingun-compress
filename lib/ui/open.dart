@@ -7,6 +7,7 @@ import '../state.dart';
 import '../text.dart';
 import 'keys.dart';
 import 'parts.dart';
+import 'table.dart';
 
 class OpenPage extends StatefulWidget {
   const OpenPage({super.key, required this.onKeys});
@@ -19,6 +20,11 @@ class OpenPageState extends State<OpenPage> {
   final pass = TextEditingController();
   String? path, folder, error;
   Map<String, dynamic>? info, opened;
+
+  /// The folder shown inside the archive, such as `a/b/`, and what is in it.
+  String at = '';
+  List<Item> items = [];
+  Set<String> chosen = {};
   Job? job;
 
   @override
@@ -32,19 +38,52 @@ class OpenPageState extends State<OpenPage> {
         info = null;
         opened = null;
         error = null;
+        at = '';
+        items = [];
+        chosen = {};
       });
 
   Future<void> load(String file) async {
-    if (job != null) return;
+    if (job != null) return say(context, t('waitForJob'));
     pass.clear();
     _show(file);
     try {
       final i = await ask('inspect', {'path': file});
       final d = phone ? null : await outputFolder(file);
-      if (mounted && path == file) setState(() { info = i as Map<String, dynamic>; folder = d; });
+      if (mounted && path == file) setState(() { info = i as Map<String, dynamic>; folder = d; _enter(''); });
     } catch (e) {
       if (mounted && path == file) setState(() => error = explain(e));
     }
+  }
+
+  /// Fills [items] with one folder of the archive.
+  void _enter(String folder) {
+    at = folder;
+    chosen = {};
+    final files = <String, int>{}, dirs = <String, int>{};
+    for (final e in info!['entries'] as List? ?? []) {
+      final name = (e['name'] as String).replaceAll('\\', '/').replaceFirst(RegExp(r'^(\./)+'), '');
+      if (!name.startsWith(at) || name.length == at.length) continue;
+      final rest = name.substring(at.length);
+      final cut = rest.indexOf('/');
+      final size = e['size'] as int;
+      if (cut >= 0 || e['dir'] == true) {
+        final d = cut >= 0 ? rest.substring(0, cut) : rest;
+        if (d.isNotEmpty) dirs[d] = (dirs[d] ?? 0) + size;
+      } else {
+        files[rest] = size;
+      }
+    }
+    items = [
+      for (final d in dirs.entries) Item(id: '$at${d.key}/', name: d.key, dir: true, size: d.value),
+      for (final f in files.entries) Item(id: '$at${f.key}', name: f.key, dir: false, size: f.value),
+    ];
+  }
+
+  void up() {
+    if (at.isEmpty) return;
+    final i = at.lastIndexOf('/', at.length - 2);
+    setState(() => _enter(at.substring(0, i + 1)));
   }
 
   Future<void> pick() async {
@@ -72,6 +111,7 @@ class OpenPageState extends State<OpenPage> {
         'path': path,
         'dest': folder ?? await outputFolder(path),
         'password': lock == 'password' ? pass.text : null,
+        'only': chosen.toList(),
       });
       await publish(r['path'] as String);
       pass.clear();
@@ -98,32 +138,63 @@ class OpenPageState extends State<OpenPage> {
         ),
       );
     }
-    final entries = (i?['entries'] as List?)?.where((e) => e['dir'] != true).toList();
     final lock = i?['lock'];
+    final cs = Theme.of(context).colorScheme;
     return Page2(
       title: t('openTitle'),
       sub: t('openSub'),
-      main: Panel(children: [
-        Row(children: [
-          Icon(iconFor(path!), size: 26),
-          const SizedBox(width: 12),
-          Expanded(child: Text(p.basename(path!), style: const TextStyle(fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis)),
-          if (job == null) TextButton(onPressed: pick, child: Text(t('other'))),
-        ]),
-        if (i != null) ...[
-          Hint(t(switch (lock) { 'password' => 'lockedPassword', 'key' => 'lockedKey', _ => 'notLocked' }),
-              icon: lock == 'none' ? Icons.lock_open : Icons.lock_outline),
-          const Divider(height: 24),
-          if (entries == null)
-            Hint(t('hidden'))
-          else ...[
-            for (final e in entries.take(200)) FileRow(name: e['name'], detail: bytes(e['size'] as int)),
-            if ((i['count'] as int) > 200 && entries.length > 200) Hint(t('more', [(i['count'] as int) - 200])),
-          ],
-        ] else if (error == null)
-          const Padding(padding: EdgeInsets.only(top: 16), child: LinearProgressIndicator()),
-        if (i == null && error != null) Hint(error!, icon: Icons.error_outline, warn: true),
-      ]),
+      main: LayoutBuilder(builder: (context, box) {
+        final top = [
+          Row(children: [
+            Icon(iconFor(path!), size: 26),
+            const SizedBox(width: 12),
+            Expanded(child: Text(p.basename(path!), style: const TextStyle(fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis)),
+            if (job == null) TextButton(onPressed: pick, child: Text(t('other'))),
+          ]),
+          if (i != null)
+            Hint(t(switch (lock) { 'password' => 'lockedPassword', 'key' => 'lockedKey', _ => 'notLocked' }),
+                icon: lock == 'none' ? Icons.lock_open : Icons.lock_outline)
+          else if (error == null)
+            const Padding(padding: EdgeInsets.only(top: 16), child: LinearProgressIndicator())
+          else
+            Hint(error!, icon: Icons.error_outline, warn: true),
+        ];
+        if (i == null || i['entries'] == null) return Panel(children: [...top, if (i != null) ...[const Divider(height: 24), Hint(t('hidden'))]]);
+        final table = ItemTable(
+          items: items,
+          place: '$path/$at',
+          chosen: chosen,
+          times: false,
+          empty: t('emptyFolder'),
+          onChosen: (s) {
+            if (job == null && opened == null) setState(() => chosen = s);
+          },
+          onOpen: (x) {
+            if (x.dir) setState(() => _enter(x.id));
+          },
+          onUp: up,
+        );
+        return Material(
+          color: cs.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cs.outlineVariant)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: top)),
+            if (at.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 18, 6),
+                child: Row(children: [
+                  IconButton(onPressed: up, icon: const Icon(Icons.arrow_upward), tooltip: t('up')),
+                  const SizedBox(width: 4),
+                  Expanded(child: Text(at, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ]),
+              ),
+            const Divider(),
+            // Inside a page that scrolls, the table keeps a height of its own.
+            if (box.hasBoundedHeight) Expanded(child: table) else SizedBox(height: (items.length + 1) * 40.0 + 1 > 420 ? 420 : (items.length + 1) * 40.0 + 1, child: table),
+          ]),
+        );
+      }),
       side: i == null
           ? null
           : opened != null
@@ -145,7 +216,7 @@ class OpenPageState extends State<OpenPage> {
                   if (job != null)
                     Working(job!)
                   else
-                    FilledButton.icon(onPressed: go, icon: const Icon(Icons.unarchive_outlined, size: 20), label: Text(t('extract'))),
+                    FilledButton.icon(onPressed: go, icon: const Icon(Icons.unarchive_outlined, size: 20), label: Text(chosen.isEmpty ? t(items.isEmpty ? 'extract' : 'extractAll') : t('extractChosen', [chosen.length]))),
                 ]),
     );
   }

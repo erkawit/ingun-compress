@@ -15,3 +15,6 @@ pgrep -f "IngUn Compress.app/Contents/MacOS"
 # While it runs, and through the file type alone.
 open ~/Demo/locked.ingun; sleep 6; screencapture -x shots/2-locked.png
 [ "$(pgrep -f 'IngUn Compress.app/Contents/MacOS' | wc -l)" -eq 1 ]
+# On its own the app shows folders.
+pkill -f "IngUn Compress.app/Contents/MacOS"; sleep 2
+open -a "$A"; sleep 8; screencapture -x shots/3-folders.png

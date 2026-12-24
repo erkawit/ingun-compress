@@ -26,7 +26,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
   Win32Window::Point origin(80, 60);
-  Win32Window::Size size(1080, 780);
+  Win32Window::Size size(1240, 820);
   if (!window.Create(L"IngUn Compress", origin, size)) {
     return EXIT_FAILURE;
   }

@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include <functional>
+#include <optional>
 #include <memory>
 #include <string>
 
@@ -71,6 +72,12 @@ class Win32Window {
   // Called when Destroy is called.
   virtual void OnDestroy();
 
+  // Colors the window frame as chosen in the app, or like the system.
+  static void UpdateTheme(HWND const window);
+
+  // What the person chose in the app: nothing means to follow the system.
+  static std::optional<bool> dark_;
+
  private:
   friend class WindowClassRegistrar;
 
@@ -87,8 +94,6 @@ class Win32Window {
   // Retrieves a class instance pointer for |window|
   static Win32Window* GetThisFromHandle(HWND const window) noexcept;
 
-  // Update the window frame's theme to match the system theme.
-  static void UpdateTheme(HWND const window);
 
   bool quit_on_close_ = false;
 

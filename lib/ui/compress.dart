@@ -44,7 +44,7 @@ class CompressPageState extends State<CompressPage> {
   }
 
   Future<void> add(List<String> paths) async {
-    if (job != null) return;
+    if (job != null) return say(context, t('waitForJob'));
     if (made != null) reset();
     for (final x in paths) {
       if (files.any((f) => f.path == x)) continue;
@@ -56,6 +56,12 @@ class CompressPageState extends State<CompressPage> {
     folder ??= phone ? null : await outputFolder(files.first.path);
     if (!named) name.text = files.length == 1 ? (files.first.dir ? files.first.name : p.basenameWithoutExtension(files.first.path)) : 'IngUn';
     if (mounted) setState(() => error = null);
+  }
+
+  /// Starts over with these, unlike [add].
+  Future<void> begin(List<String> paths) async {
+    if (job == null) reset();
+    await add(paths);
   }
 
   void reset() => setState(() {
@@ -127,8 +133,8 @@ class CompressPageState extends State<CompressPage> {
                 if (!phone) OutlinedButton.icon(onPressed: pickDir, icon: const Icon(Icons.folder_outlined, size: 20), label: Text(t('addFolder'))),
               ],
             )
-          : Panel(children: [
-              Row(children: [
+          : ListPanel(
+              head: Row(children: [
                 Expanded(child: Text(t('nItems', [files.length, bytes(total)]), style: const TextStyle(fontWeight: FontWeight.w600))),
                 if (!busy && made == null) ...[
                   IconButton(onPressed: pick, icon: const Icon(Icons.note_add_outlined), tooltip: t('addFiles')),
@@ -136,17 +142,15 @@ class CompressPageState extends State<CompressPage> {
                   IconButton(onPressed: reset, icon: const Icon(Icons.delete_sweep_outlined), tooltip: t('clear')),
                 ],
               ]),
-              const Divider(height: 16),
-              for (final f in files.take(200))
-                FileRow(
+              count: files.length,
+              row: (i) {
+                final f = files[i];
+                return FileRow(
                     name: f.name,
                     dir: f.dir,
                     detail: bytes(f.size),
-                    onRemove: busy || made != null
-                        ? null
-                        : () => files.length == 1 ? reset() : setState(() => files.remove(f))),
-              if (files.length > 200) Hint(t('more', [files.length - 200])),
-            ]),
+                    onRemove: busy || made != null ? null : () => files.length == 1 ? reset() : setState(() => files.remove(f)));
+              }),
       side: files.isEmpty
           ? null
           : made != null
