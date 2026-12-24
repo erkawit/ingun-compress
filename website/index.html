@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IngUn Compress</title>
+<meta name="claude:search" content="Product website for IngUn Compress, a file compression and encryption app for Windows, Mac and Android. Visitors can shrink an image and try public and private key locking in the page, then read about formats, email safety and downloads. Thai and English, light and dark.">
+<meta name="description" content="IngUn Compress แอพบีบอัดและเข้ารหัสไฟล์สำหรับ Windows, Mac และ Android ล็อกด้วยรหัสผ่าน หรือล็อกให้เปิดได้เฉพาะผู้รับ">
+<meta property="og:title" content="IngUn Compress">
+<meta property="og:description" content="แอพบีบอัดและเข้ารหัสไฟล์สำหรับ Windows, Mac และ Android">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ingun-compress.vercel.app/">
+<meta property="og:image" content="https://ingun-compress.vercel.app/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/></symbol><symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></symbol><symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="9.500" rx="2"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14v2.500"/></symbol><symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2.500 2.500"/></symbol><symbol id="image" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m5 17 4.500-5 3.500 4 2.500-2.500 3.500 3.500"/></symbol><symbol id="share" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/></symbol><symbol id="down" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.500-4.500M12 15l4.500-4.500M5 20h14"/></symbol><symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol></svg>
+<a class="skip" href="#main" data-i="skip">ข้ามไปเนื้อหา</a>
+<header><div class="in">
+  <a class="logo" href="#main"><img src="img/logo.png" alt="" width="42" height="42"><span>IngUn <b>Compress</b></span></a>
+  <nav><a href="#try" data-i="n1">ลองบีบอัด</a><a href="#formats" data-i="n2">ชนิดไฟล์</a><a href="#keys" data-i="n3">เข้ารหัส</a><a href="#email" data-i="n4">ส่งทางอีเมล</a><a href="#download" data-i="n5">ดาวน์โหลด</a><a class="keep" href="manual.html" data-i="n6">คู่มือใช้งาน</a></nav>
+  <button class="tog" id="lang" type="button">English</button>
+  <div class="seg" role="group" id="theme"><button type="button" data-t="light"><svg class="i" aria-hidden="true"><use href="#sun"/></svg></button><button type="button" data-t="dark"><svg class="i" aria-hidden="true"><use href="#moon"/></svg></button></div>
+</div></header>
+<main id="main">
+
+<section class="hero"><div class="in">
+  <h1 data-i="h1">รูดซิปไฟล์ให้⁠เล็ก⁠ลง แล้ว⁠ล็อกให้แน่น</h1>
+  <p class="lead" data-i="sub">IngUn Compress คือแอพบีบอัดไฟล์สำหรับ Windows, Mac และ Android บีบได้ทุกนามสกุลรวมถึงรูปภาพ ล็อกด้วยรหัสผ่าน หรือล็อกให้เปิดได้เฉพาะคุณกับผู้รับ</p>
+  <div class="dl" id="herodl"></div>
+  <p class="cap" id="dev" data-i="dev">รุ่น 1.1.0 สร้างเสร็จแล้ว กำลังเตรียมเปิดให้ดาวน์โหลด</p>
+  <div class="stage">
+    <div class="win"><img class="lt" src="img/app-light.webp" width="1366" height="768" alt="หน้าไฟล์ของ IngUn Compress แสดงโฟลเดอร์และไฟล์ในเครื่อง"><img class="dk" src="img/app-dark.webp" width="1366" height="768" alt="หน้าไฟล์ของ IngUn Compress โทนมืด"></div>
+    <div class="phone"><img class="lt" src="img/phone-light.webp" width="620" height="1340" alt="IngUn Compress บน Android หน้าบีบอัดไฟล์"><img class="dk" src="img/phone-dark.webp" width="620" height="1340" alt="IngUn Compress บน Android หน้าลดขนาดรูปภาพ"></div>
+    <div class="zipper" id="zip" aria-hidden="true"></div>
+  </div>
+  <p class="cap" data-i="cap">หน้าจอจริงของแอพบนคอมพิวเตอร์และ Android พร้อมไฟล์ตัวอย่าง</p>
+</div></section>
+
+<section class="band" id="try"><div class="in two">
+  <div><h2 data-i="t1">ลองบีบรูปดูตรงนี้เลย</h2><p data-i="t2">เลื่อนคุณภาพแล้วดูขนาดไฟล์ที่เปลี่ยนไป หรือเลือกไฟล์ของคุณเอง รูปจะถูกบีบใหม่ ส่วนไฟล์ชนิดอื่นจะบีบแบบไม่เสียข้อมูล</p><p data-i="t3">ตัวอย่างนี้ทำงานในเบราว์เซอร์ของคุณ ไฟล์ไม่ถูกส่งออกไปไหน ผลที่ได้จากแอพจริงอาจต่างจากนี้</p></div>
+  <div class="tool">
+    <div class="pic" id="pic"><img id="after" alt=""></div>
+    <div class="set"><label for="q" id="qbox"><span><span data-i="t4">คุณภาพรูป</span> <output id="qv" for="q">70</output></span><input type="range" id="q" min="10" max="95" value="70"></label>
+      <label class="btn line small" for="own"><span data-i="t5">เลือกไฟล์ของคุณ</span><input type="file" id="own"></label></div>
+    <div class="bars"><div><span data-i="t6">ก่อน</span><i><b id="b0"></b></i><em id="s0"></em></div><div class="hot"><span data-i="t7">หลัง</span><i><b id="b1"></b></i><em id="s1"></em></div></div>
+    <p class="res" id="res" aria-live="polite"></p>
+  </div>
+</div></section>
+
+<section class="band tint" id="formats"><div class="in">
+  <h2 data-i="f1">มีไฟล์แบบไหนก็ใส่ลงไปได้</h2><p class="lead left" data-i="f2">ไฟล์ทุกนามสกุลบีบรวมกันได้หมด ทั้งเอกสาร วิดีโอ เสียง และโฟลเดอร์ ส่วนไฟล์บีบอัดที่คนอื่นส่งมา ก็เปิดได้จากแอพเดียว</p>
+  <div class="fmt">
+    <div><h3 data-i="f3">สร้างและเปิดได้</h3><ul id="fc"></ul></div>
+    <div><h3 data-i="f4">เปิดอ่านและแตกไฟล์</h3><ul id="fo"></ul></div>
+    <div><h3 data-i="f5">รูปภาพที่ย่อขนาดได้</h3><ul id="fi"></ul></div>
+  </div>
+  <p class="cap" data-i="f6">รูปที่ย่อแล้วบันทึกเป็น JPG, PNG หรือ WebP ส่วน HEIC และ AVIF ใส่ในไฟล์บีบอัดได้ แต่ยังย่อขนาดไม่ได้</p>
+</div></section>
+
+<section class="band" id="lock"><div class="in">
+  <h2 data-i="l1">เลือกวิธีล็อกให้ตรงกับคนที่จะเปิด</h2>
+  <div class="duo">
+    <div class="way"><svg class="i" aria-hidden="true"><use href="#lock"/></svg><h3 data-i="l2">รหัสผ่าน</h3><p data-i="l3">ใครรู้รหัสก็เปิดได้ เหมาะกับไฟล์ที่เก็บไว้เอง หรือส่งให้หลายคนที่บอกรหัสกันได้</p><p class="tip" data-i="l4">ความปลอดภัยขึ้นอยู่กับรหัส ใช้รหัสยาว และส่งรหัสคนละช่องทางกับไฟล์</p></div>
+    <div class="way hot"><svg class="i" aria-hidden="true"><use href="#key"/></svg><h3 data-i="l5">ส่งให้คนเดียว</h3><p data-i="l6">ล็อกด้วย Public key ของผู้รับ แล้วเปิดได้แค่สองคน คือผู้รับกับคุณที่เป็นผู้ส่ง ไม่มีรหัสให้ต้องส่งตามไป</p><p class="tip" data-i="l7">ไฟล์มีลายเซ็นกำกับ ผู้รับจึงตรวจได้ว่ามาจากคุณจริง ใช้ได้กับไฟล์แบบ .ingun</p></div>
+  </div>
+  <div class="scroll"><table><thead><tr><th data-i="x1">แบบไฟล์</th><th data-i="x2">วิธีล็อก</th><th data-i="x3">ซ่อนรายชื่อไฟล์ข้างใน</th><th data-i="x4">ใช้เมื่อไหร่</th></tr></thead><tbody>
+    <tr><td>.ingun</td><td data-i="x5">รหัสผ่าน หรือส่งให้คนเดียว</td><td data-i="x6">ซ่อน</td><td data-i="x7">อีกฝ่ายมี IngUn Compress</td></tr>
+    <tr><td>7Z</td><td data-i="x8">รหัสผ่าน (AES-256)</td><td data-i="x9">ซ่อน</td><td data-i="x10">อีกฝ่ายใช้แอพอื่นที่เปิด 7Z ได้</td></tr>
+    <tr><td>ZIP</td><td data-i="x11">รหัสผ่าน (AES-256)</td><td data-i="x12">ไม่ซ่อน</td><td data-i="x13">อีกฝ่ายใช้แอพที่เปิด ZIP แบบ AES ได้</td></tr>
+  </tbody></table></div>
+  <p class="cap" data-i="x14">รหัสผ่านของ .ingun ใช้มาตรฐาน age (scrypt, ChaCha20-Poly1305) การล็อกถึงผู้รับใช้ ML-KEM-768 ร่วมกับ X25519 และลายเซ็น Ed25519</p>
+</div></section>
+
+<section class="band deep" id="keys"><div class="in">
+  <h2 data-i="k1">กุญแจสองดอก ดอกหนึ่งแจกได้ อีกดอกเก็บไว้</h2>
+  <p class="lead left" data-i="k2">ลองส่งข้อความถึงเมย์ แล้วดูว่าใครเปิดได้บ้าง</p>
+  <div class="lab">
+    <div class="step"><h3 data-i="k3">คุณเขียนและล็อก</h3><label for="msg" data-i="k4">ข้อความ</label><input type="text" id="msg" maxlength="60" autocomplete="off"><button class="btn small" id="seal" type="button" data-i="k5">ล็อกด้วย Public key ของเมย์</button></div>
+    <div class="step"><h3 data-i="k6">สิ่งที่วิ่งผ่านอีเมล</h3><code id="cipher"></code><p data-i="k7">ใครดักเจอกลางทางก็เห็นเพียงเท่านี้</p></div>
+    <div class="step"><h3 data-i="k8">ลองเปิด</h3><button class="btn small" id="may" type="button" data-i="k9">Private key ของเมย์</button><button class="btn line small" id="other" type="button" data-i="k10">กุญแจของคนอื่น</button><p class="out" id="out" aria-live="polite"></p></div>
+  </div>
+  <p class="cap" data-i="k11">ตัวอย่างนี้เข้ารหัสจริงด้วยระบบเข้ารหัสของเบราว์เซอร์ เพื่อให้เห็นหลักการ ไม่ใช่โค้ดของแอพ กุญแจถูกสร้างใหม่ทุกครั้งที่เปิดหน้านี้</p>
+</div></section>
+
+<section class="band" id="email"><div class="in two">
+  <div><h2 data-i="e1">ส่งทางอีเมลได้ แม้⁠ไม่⁠ไว้⁠ใจเส้นทาง</h2><p data-i="e2">อีเมลผ่านเซิร์ฟเวอร์หลายแห่งและค้างอยู่ในกล่องจดหมายได้หลายปี เมื่อล็อกไฟล์ในเครื่องก่อนแนบ คนที่ได้อีเมลไปก็ยังเปิดเนื้อหาไม่ได้</p>
+    <ol class="steps"><li data-i="e3">ขอ Public key จากผู้รับ ส่งกันทางแชตหรืออีเมลได้</li><li data-i="e4">โทรหรือเจอหน้ากัน แล้วเทียบรหัสตรวจสอบของกุญแจว่าตรงกัน กันคนสวมรอย</li><li data-i="e5">ล็อกไฟล์ แล้วแนบส่งตามปกติ</li></ol></div>
+  <div class="mail">
+    <div class="mh"><p><span data-i="e6">ถึง</span> may@example.com</p><p><span data-i="e7">เรื่อง</span> <b data-i="e8">เอกสารที่คุยกันไว้</b></p></div>
+    <div class="att"><img src="img/logo.png" alt=""><div><b>documents.ingun</b><small data-i="e9">ไฟล์ที่ล็อกแล้ว 2.1 MB</small></div></div>
+    <div class="see"><div><h3 data-i="e10">คนอื่นยังเห็น</h3><p data-i="e11">ผู้ส่ง ผู้รับ หัวเรื่อง ข้อความในอีเมล เวลา ชื่อไฟล์แนบและขนาดโดยประมาณ</p></div><div class="ok"><h3 data-i="e12">คนอื่นเปิดไม่ได้</h3><p data-i="e13">เนื้อหาและรายชื่อไฟล์ที่อยู่ข้างใน</p></div></div>
+  </div>
+</div></section>
+
+<section class="band tint" id="check"><div class="in two flip">
+  <figure><img class="lt" src="img/keys-light.webp" width="1266" height="325" loading="lazy" alt="หน้ากุญแจและผู้รับ แสดงรหัสตรวจสอบของกุญแจ"><img class="dk" src="img/keys-dark.webp" width="1266" height="325" loading="lazy" alt="หน้ากุญแจและผู้รับ โทนมืด"></figure>
+  <div><h2 data-i="y1">เทียบรหัสตรวจสอบให้ตรงกันก่อนส่ง</h2><p data-i="y2">กุญแจทุกดอกมีรหัสตรวจสอบของตัวเอง โทรหาผู้รับแล้วอ่านให้ฟัง ถ้าตรงกันก็มั่นใจได้ว่ากำลังล็อกถึงคนที่ใช่</p><p data-i="y3">ในหน้าเดียวกันนี้ คุณส่งกุญแจสาธารณะให้คนอื่น เพิ่มผู้รับ และสำรองกุญแจส่วนตัวได้</p></div>
+</div></section>
+
+<section class="band" id="safety"><div class="in two top">
+  <div><h2 data-i="v1">เรื่องที่ควรรู้ก่อนล็อกไฟล์</h2><p data-i="v2">การเข้ารหัสที่ดีไม่มีประตูหลัง ซึ่งหมายความว่าเราก็ช่วยเปิดให้ไม่ได้เหมือนกัน</p></div>
+  <ul class="facts">
+    <li><svg class="i" aria-hidden="true"><use href="#key"/></svg><div><h3 data-i="v3">สำรอง Private key ไว้เสมอ</h3><p data-i="v4">ถ้าเครื่องหายและไม่มีสำเนากุญแจ ไฟล์ที่ล็อกถึงคุณจะเปิดไม่ได้อีก กุญแจเก็บอยู่ในเครื่องและล็อกด้วยรหัสผ่านของคุณ</p></div></li>
+    <li><svg class="i" aria-hidden="true"><use href="#share"/></svg><div><h3 data-i="v5">อย่าส่ง Private key ให้ใคร</h3><p data-i="v6">คนอื่นต้องการแค่ Public key ถ้ามีใครขอ Private key ของคุณ ให้ปฏิเสธไว้ก่อน</p></div></li>
+    <li><svg class="i" aria-hidden="true"><use href="#lock"/></svg><div><h3 data-i="v7">ลืมรหัสผ่านแล้วกู้ไม่ได้</h3><p data-i="v8">จดรหัสไว้ในที่ปลอดภัย หรือใช้แอพจัดการรหัสผ่าน</p></div></li>
+    <li><svg class="i" aria-hidden="true"><use href="#image"/></svg><div><h3 data-i="v9">ย่อรูปแล้วรายละเอียดบางส่วนหายไป</h3><p data-i="v10">การลดคุณภาพรูปย้อนกลับไม่ได้ เก็บต้นฉบับไว้ถ้าจะใช้พิมพ์งาน</p></div></li>
+  </ul>
+</div></section>
+
+<section class="band" id="download"><div class="in"><h2 data-i="d1">ใช้ได้ทั้งบนโต๊ะและในกระเป๋า</h2>
+  <div class="get" id="get"></div>
+  <p id="sums" hidden></p>
+  <div class="first" id="first-open"><h3 data-i="o0">เปิดครั้งแรกแล้วเครื่องเตือน ทำอย่างไร</h3><p data-i="o1">คำเตือนขึ้นเพราะตัวติดตั้งยังไม่มีใบรับรองผู้เผยแพร่จาก Microsoft หรือ Apple เปิดเฉพาะไฟล์ที่ดาวน์โหลดจากหน้านี้เท่านั้น</p>
+    <div class="duo"><div><h4>Windows</h4><ol class="steps"><li data-i="o2">แตกไฟล์ .zip แล้วเปิดตัวติดตั้งข้างใน ถ้ามีหน้าต่างสีน้ำเงินขึ้นว่า Windows protected your PC ให้กด More info</li><li data-i="o3">ตรวจว่าชื่อไฟล์คือ IngUn-Compress-Setup.exe แล้วกด Run anyway</li></ol></div>
+    <div><h4>Mac</h4><ol class="steps"><li data-i="o4">แตกไฟล์ .zip เปิด IngUn-Compress.dmg ลากแอพใส่ Applications แล้วเปิดแอพจากที่นั่น เมื่อ Mac แจ้งว่าเปิดไม่ได้ ให้กด Done</li><li data-i="o5">เปิด System Settings เลือก Privacy &amp; Security แล้วเลื่อนลงไปที่ Security</li><li data-i="o6">กด Open Anyway แล้วใส่รหัสผ่านของเครื่อง</li></ol></div></div></div>
+</div></section>
+
+<section class="give"><div class="in"><img src="img/logo.png" alt="" width="110" height="110" loading="lazy"><p data-i="g1">กาแฟ 1 แก้วต่อเวลาให้ไปต่อ...</p><a class="btn" href="https://buymeacoffee.com/erkawit" target="_blank" rel="noopener" data-i="g2">Donate ผ่าน Buy Me a Coffee</a></div></section>
+</main>
+<footer><div class="in"><p>IngUn Compress</p><a href="manual.html" data-i="n6">คู่มือใช้งาน</a><a href="https://ingun-explorer.vercel.app/" target="_blank" rel="noopener">IngUn Explorer</a><a href="#main" data-i="top">กลับขึ้นบน</a></div></footer>
+<script src="release.js"></script>
+<script src="text.js"></script>
+<script src="common.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
