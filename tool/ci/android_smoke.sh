@@ -1,0 +1,51 @@
+#!/bin/bash
+# Uses the app on a running emulator the way a person would, in Thai, and
+# saves pictures of it.
+set -ex
+P=com.ingun.compress
+D=/sdcard/Download
+mkdir -p shots
+shot() { sleep "${2:-2}"; adb exec-out screencap -p > "shots/$1.png"; }
+tap() { python3 tool/ci/tap.py "$@" || { shot error; adb logcat -d > shots/full-log.txt; exit 1; }; }
+adb shell settings put global hide_error_dialogs 1
+adb install test.apk
+for i in $(seq 30); do adb shell "mkdir -p $D && touch $D/.ready && rm $D/.ready" && break; sleep 2; done
+head -c 300000 /dev/zero | tr '\0' 'a' > sample.txt
+adb push sample.txt $D/sample.txt
+adb push test/data/locked.ingun $D/locked.ingun
+adb shell cmd locale set-app-locales $P --locales th
+adb shell am start -W -n $P/.MainActivity; shot 1-start 8
+tap 'เพิ่มไฟล์'; shot 2-picker 4
+tap sample.txt; shot 3-file 4
+adb shell input swipe 540 1700 540 500 300; shot 4-options
+# The button at the end of the page, not the one in the bar.
+tap --last 'บีบอัด' || true
+shot 5-after 4
+if ! adb shell ls "'$D/IngUn Compress'" | grep -q sample.zip; then
+  adb shell uiautomator dump /sdcard/ui.xml; adb pull /sdcard/ui.xml shots/ui.xml
+  # Both hold the same word, so take the one above the bar.
+  python3 - <<'PY'
+import re, subprocess
+s = open('shots/ui.xml').read()
+spots = [[int(x) for x in b] for t, *b in re.findall(r'content-desc="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s) if t.strip() == 'บีบอัด']
+x1, y1, x2, y2 = max(spots, key=lambda b: b[2] - b[0])
+subprocess.run(['adb', 'shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2)], check=True)
+PY
+  shot 5-after 5
+fi
+adb pull "$D/IngUn Compress/sample.zip" got.zip
+unzip -p got.zip sample.txt | cmp - sample.txt
+# A locked file: wrong password first.
+tap 'เปิดไฟล์'; tap 'เลือกไฟล์'; shot 6-picker 4
+tap locked.ingun; shot 7-locked 4
+tap 'รหัสผ่าน'; adb shell input text wrong; adb shell input keyevent BACK; sleep 1
+tap 'แตกไฟล์'; sleep 5; tap --see 'รหัสผ่านไม่ถูกต้อง'; shot 8-wrong
+tap 'รหัสผ่าน'; for i in $(seq 8); do adb shell input keyevent DEL; done
+adb shell input text open-sesame; adb shell input keyevent BACK; sleep 1
+tap 'แตกไฟล์'; sleep 6; shot 9-open
+adb shell ls -R "'$D/IngUn Compress'" | tee shots/list.txt
+grep -q hello.txt shots/list.txt
+tap 'กุญแจ'; shot 10-keys
+adb shell cmd uimode night yes; tap 'ลดขนาดรูป'; shot 11-dark 3
+adb logcat -d -s flutter:V AndroidRuntime:E > shots/log.txt
+! grep -E "FATAL|Unhandled Exception|EXCEPTION CAUGHT" shots/log.txt

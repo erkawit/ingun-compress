@@ -1,0 +1,125 @@
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import 'text.dart';
+
+final bool phone = Platform.isAndroid || Platform.isIOS;
+const _system = MethodChannel('ingun/system');
+
+const archiveExt = {'ingun', 'zip', '7z', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'tbz2', 'xz', 'txz', 'zst'};
+const pictureExt = {'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'tif', 'tiff', 'ico'};
+
+String extOf(String path) => p.extension(path).replaceFirst('.', '').toLowerCase();
+
+/// Files other apps or the desktop asked this app to open.
+Future<List<String>> openedFiles(void Function(List<String>) later) async {
+  if (!(phone || Platform.isMacOS)) return [];
+  _system.setMethodCallHandler((c) async {
+    if (c.method == 'opened') later((c.arguments as List).cast<String>());
+  });
+  try {
+    return (await _system.invokeListMethod<String>('opened')) ?? [];
+  } on MissingPluginException {
+    return [];
+  }
+}
+
+Future<List<String>> pickFiles() async => [for (final f in await openFiles()) f.path];
+
+Future<List<String>> pickPictures() async => [
+      for (final f in await openFiles(acceptedTypeGroups: [
+        XTypeGroup(label: t('pictures'), extensions: pictureExt.toList(), mimeTypes: const ['image/*'], uniformTypeIdentifiers: const ['public.image']),
+      ]))
+        f.path,
+    ];
+
+/// Phones know no file type for most archives, so all files are offered.
+Future<String?> pickOne() async => (await openFile())?.path;
+
+Future<String?> pickFolder() => getDirectoryPath();
+
+/// Where results go when nothing else was chosen. Android gets a private
+/// folder first; [publish] then copies the result to Downloads.
+Future<String> outputFolder(String? beside) async {
+  if (Platform.isAndroid) {
+    final d = Directory(p.join((await getTemporaryDirectory()).path, 'out', '${DateTime.now().microsecondsSinceEpoch}'));
+    return (await d.create(recursive: true)).path;
+  }
+  if (Platform.isIOS) return (await getApplicationDocumentsDirectory()).path;
+  return beside == null ? (await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory()).path : p.dirname(beside);
+}
+
+/// Copies a result to Downloads on Android. Elsewhere it is already in place.
+Future<void> publish(String path) async {
+  if (Platform.isAndroid) await _system.invokeMethod<String>('publish', {'path': path});
+}
+
+/// Where to find the result, in words, on phones.
+String savedWhere(String path) => switch (Platform.operatingSystem) {
+      'android' => t('inDownloads'),
+      'ios' => t('inFiles'),
+      _ => p.dirname(path),
+    };
+
+Future<void> reveal(String path) async {
+  if (Platform.isWindows) {
+    // Explorer wants the quotes only around the path.
+    await Process.start('explorer.exe', ['/select,', path]);
+  } else if (Platform.isMacOS) {
+    await Process.run('open', ['-R', path]);
+  } else if (Platform.isLinux) {
+    await Process.run('xdg-open', [p.dirname(path)]);
+  }
+}
+
+final bool canShare = !Platform.isLinux;
+
+Future<void> share(List<String> paths, {String? subject, Rect? from}) =>
+    SharePlus.instance.share(ShareParams(files: [for (final x in paths) XFile(x)], subject: subject, sharePositionOrigin: from));
+
+/// Saves a small text file where the person chooses. Returns its name, or null.
+Future<String?> saveText(String name, String text) async {
+  if (phone) {
+    final f = File(p.join(await outputFolder(null), name));
+    await f.writeAsString(text);
+    await publish(f.path);
+    return name;
+  }
+  final to = await getSaveLocation(suggestedName: name);
+  if (to == null) return null;
+  await File(to.path).writeAsString(text);
+  return p.basename(to.path);
+}
+
+/// Removes what no file system accepts.
+String cleanName(String s) => s.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1f]'), '_').trim().replaceAll(RegExp(r'^\.+|[. ]+$'), '');
+
+String bytes(num n) {
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  var i = 0;
+  var x = n.toDouble();
+  while (x >= 1000 && i < u.length - 1) {
+    x /= 1024;
+    i++;
+  }
+  return '${i == 0 || x >= 100 ? x.round() : x.toStringAsFixed(1)} ${u[i]}';
+}
+
+/// Size of files and folders, counted away from the interface.
+Future<int> sizeOf(String path) async {
+  if (await FileSystemEntity.isFile(path)) return File(path).length();
+  var n = 0;
+  try {
+    await for (final e in Directory(path).list(recursive: true, followLinks: false)) {
+      if (e is File) n += await e.length();
+    }
+  } on FileSystemException {
+    // Unreadable parts are reported when compressing.
+  }
+  return n;
+}

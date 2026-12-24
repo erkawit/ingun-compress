@@ -1,1 +1,63 @@
-# ingun-compress
+<img src="design/logo-mark.png" width="120" alt="">
+
+# IngUn Compress
+
+แอพบีบอัดไฟล์ทุกนามสกุล ลดขนาดรูปภาพ และล็อกไฟล์ให้ส่งทางอีเมลได้อย่างปลอดภัย สำหรับ Windows, Mac และ Android พร้อมโปรเจกต์สำหรับ iOS
+
+Compresses any file, makes pictures smaller, and locks files so they are safe to email. For Windows 10/11, macOS 12+ and Android 7+, with an iOS 15+ project. One Flutter interface over a Rust core. Everything runs on the device; the app never goes online.
+
+## What it does
+
+| | |
+| --- | --- |
+| Creates | ZIP, 7Z, TAR, TAR.GZ, TAR.XZ, TAR.ZST, .ingun |
+| Opens | the above, RAR, TAR.BZ2, and single GZ, BZ2, XZ, ZST files |
+| Pictures in | JPG, PNG, WebP, GIF, BMP, TIFF, ICO |
+| Pictures out | JPG, PNG, WebP. Animated ones are left alone |
+| Password | .ingun, ZIP (AES-256), 7Z (AES-256) |
+| One person | .ingun, with public and private keys |
+
+## How locking works
+
+A `.ingun` file is a zstd-compressed tar inside a standard [age](https://age-encryption.org/v1) file. No cryptography was invented here.
+
+- **Password**: scrypt (N = 2^17) and ChaCha20-Poly1305.
+- **One person**: age's post-quantum recipients, ML-KEM-768 with X25519. The file opens for the recipient and the sender, nobody else.
+- **Sender**: files for one person carry an Ed25519 signature over all contents and over the list of recipients. Without a valid one, nothing is extracted.
+- **Private key**: kept on the device, encrypted with its password, and never shown or sent. It locks itself after 15 minutes without use.
+- **Public key**: safe to send anywhere. Compare the check code by phone once, since email alone cannot prove whose key it is.
+
+What it does not hide: the name of the `.ingun` file, its rough size, and the email's subject and text. ZIP with a password also shows the names of the files inside. A forgotten password or lost private key cannot be recovered; the Keys page makes a backup.
+
+The key-locked format can be opened without this app: `age -d -i key.txt file.ingun | zstd -d | tar x`, given the age identity.
+
+## Build
+
+Needs Flutter 3.50 and Rust through rustup. Flutter builds `core/` by itself (`hook/build.dart`).
+
+```
+flutter pub get
+flutter build windows --release     # then installer\ingun.iss
+flutter build macos --release && bash installer/mac/build.sh
+flutter build apk --release         # then tool/sign_apk.sh
+flutter build ios --release         # needs an Apple Developer team in Xcode
+(cd core && cargo test --release) && flutter test
+```
+
+`linux/` is there for development and tests.
+
+| Folder | |
+| --- | --- |
+| `core/` | Formats, encryption and pictures, in Rust |
+| `lib/` | The interface |
+| `installer/`, `tool/` | Installers, signing, icons and checks |
+
+Publishing a release on GitHub, tagged like `v1.0.0`, builds, tests and attaches the installers. The APK is signed with the key in the Actions secret `INGUN_SIGNING_KEY`; its public certificate is `android/signing/cert.pem`.
+
+### iOS
+
+The project builds and starts in the simulator. To ship it: open `ios/Runner.xcworkspace`, choose a team under Signing, archive, and upload. Answer the App Store's encryption question with yes, standard algorithms.
+
+## Parts
+
+UnRAR source code by Alexander Roshal opens RAR files. It may not be used to develop a RAR compatible archiver. Its license and those of all other parts are in the app under Settings.
