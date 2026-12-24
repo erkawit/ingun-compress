@@ -7,9 +7,9 @@ window.MANUAL = {
 GROUPS: [G("start", "เริ่มต้น", "Getting started"), G("daily", "ใช้ทุกวัน", "Every day"), G("lock", "ล็อกและส่งไฟล์", "Lock and send"), G("help", "ปรับแต่งและช่วยเหลือ", "Settings and help")],
 
 // Screenshots that exist: name: [width, height]. Files are img/app/<desktop|android>-<name>-<light|dark>.webp
-SHOTS: { desktop: { folders: [1366, 768], inside: [1366, 768], compress: [1366, 768], person: [1366, 600], images: [1366, 600], keys: [1366, 400], settings: [1366, 330] }, android: { inside: [680, 1470], images: [680, 1470], keys: [680, 1470], settings: [680, 1470] } },
+SHOTS: { desktop: { folders: [1366, 768], inside: [1366, 768], compress: [1366, 768], person: [1366, 600], images: [1366, 600], keys: [1366, 400], settings: [1366, 330] }, android: { compress: [680, 1470], password: [680, 1470], person: [680, 1470], keyadd: [680, 1470], inside: [680, 1470], images: [680, 1470], keys: [680, 1470], settings: [680, 1470] } },
 
-// [left %, top %, Thai name, English name, Thai text, English text], placed on the "folders" screenshot
+// [left %, top %, Thai name, English name, Thai text, English text], placed on the "folders" screenshot, or "compress" on Android
 TOUR: { windows: [
   [3.5, 50, "เมนูหลัก", "Main menu", "สลับไปหน้าบีบอัด เปิดไฟล์ ลดขนาดรูป กุญแจ และตั้งค่า", "Switch to Compress, Open, Pictures, Keys and Settings"],
   [38, 4.5, "ปุ่มสั่งงาน", "Action buttons", "เลือกไฟล์ก่อน แล้วบีบอัด แตกไฟล์ หรือลดขนาดรูปได้ทันที", "Select files first, then compress, extract or shrink them"],
@@ -19,7 +19,15 @@ TOUR: { windows: [
   [80, 18.3, "หัวคอลัมน์", "Column headings", "กดเพื่อเรียงตามชื่อ ขนาด ชนิด หรือวันที่", "Press one to sort by name, size, type or date"],
   [55, 60, "รายการไฟล์", "File list", "ดับเบิลคลิกโฟลเดอร์เพื่อเข้าไป หรือไฟล์บีบอัดเพื่อดูข้างใน", "Double-click a folder to enter it, or an archive to look inside"],
   [34, 96.6, "สิ่งที่เลือกอยู่", "What is selected", "จำนวนและขนาดรวมของที่เลือก", "How many items are selected and their total size"]
-], android: [] },
+], android: [
+  [63, 19.6, "เพิ่มไฟล์", "Add files", "เลือกไฟล์จากเครื่อง ปุ่มข้างๆ ใช้ล้างรายการ", "Pick files from your phone. The button beside it clears the list"],
+  [40, 35.9, "การป้องกัน", "Protection", "ไม่ล็อก ล็อกด้วยรหัสผ่าน หรือส่งให้คนเดียว", "No lock, a password, or one person"],
+  [55, 51.4, "รูปแบบไฟล์", "Format", "แตะเพื่อเลือก .zip .7z .ingun และแบบอื่น", "Tap to choose .zip, .7z, .ingun and others"],
+  [45, 57.5, "ระดับการบีบอัด", "Compression", "เร็ว ปกติ หรือเล็กสุด", "Fast, normal or smallest"],
+  [62, 69.9, "ชื่อไฟล์", "File name", "ตั้งชื่อไฟล์ที่จะได้ แอพเติมนามสกุลให้เอง", "Name the result. The app adds the ending for you"],
+  [80, 82.4, "ปุ่มบีบอัด", "Compress button", "เริ่มทำงาน ไฟล์ที่ได้อยู่ใน Download/IngUn Compress", "Starts the work. The result goes to Download/IngUn Compress"],
+  [20.5, 93, "เมนูหลัก", "Main menu", "สลับไปหน้าเปิดไฟล์ ลดขนาดรูป กุญแจ และตั้งค่า", "Switch to Open, Pictures, Keys and Settings"]
+] },
 
 KEYS: [{ th: "ในหน้าไฟล์", en: "On the Files page", rows: [
   { th: "เลื่อนขึ้นลง", en: "Move up and down", k: ["↑", "↓"] }, { th: "เลื่อนทีละหน้า", en: "Move a page at a time", k: ["PgUp", "PgDn"] }, { th: "ไปบนสุด ล่างสุด", en: "First and last item", k: ["Home", "End"] },
@@ -88,7 +96,7 @@ en: { t: "Browse your folders", s: "Find files on your device, then compress or 
 th: { t: "บีบอัดไฟล์", s: "รวมหลายไฟล์เป็นไฟล์เดียวที่เล็กลง ไฟล์เดิมไม่ถูกแก้ไข", b: `
 <h2>ทำทีละขั้น</h2><ol class="steps"><li>เปิดหน้า {{บีบอัด}} แล้วกด {{เพิ่มไฟล์}}<span data-p="windows mac"> หรือ {{เพิ่มโฟลเดอร์}} จะลากมาวางก็ได้</span></li><li>ที่ {{การป้องกัน}} เลือก {{ไม่ล็อก}} {{รหัสผ่าน}} หรือ {{ส่งให้คนเดียว}}</li><li>เลือก {{รูปแบบไฟล์}} และ {{ระดับการบีบอัด}}</li><li>ตั้ง {{ชื่อไฟล์}}<span data-p="windows mac"> ปกติจะบันทึกไว้ข้างไฟล์เดิม กด {{เปลี่ยน}} ถ้าอยากเก็บที่อื่น</span></li><li>กด {{บีบอัด}} หรือ {{บีบอัดและล็อก}}</li></ol>
 <p data-p="android">ไฟล์ที่ได้อยู่ใน Download/IngUn Compress แตะ {{ส่งต่อ}} เพื่อส่งไปแอพอื่นได้ทันที</p>
-<figure class="pic" data-shot="compress" data-alt="หน้าบีบอัดไฟล์ เลือกล็อกด้วยรหัสผ่าน"></figure>
+<figure class="pic" data-shot="compress" data-alt="หน้าบีบอัดไฟล์ พร้อมตัวเลือกการป้องกัน"></figure>
 <h2>เลือกรูปแบบไหนดี</h2><div class="wide"><table><tr><th>รูปแบบ</th><th>เหมาะกับ</th></tr><tr><td>.zip</td><td>ส่งให้ใครก็ได้ เปิดได้แทบทุกเครื่อง</td></tr><tr><td>.7z</td><td>อยากได้ไฟล์เล็กกว่า ZIP</td></tr><tr><td>.ingun</td><td>ไฟล์ที่ต้องล็อก และอีกฝ่ายมีแอพนี้</td></tr><tr><td>.tar.gz .tar.xz .tar.zst</td><td>งานบน Linux และ Mac</td></tr></table></div>
 <div data-demo="choose"></div>
 <h2>ทำไมบางไฟล์แทบไม่เล็กลง</h2><p>JPG, MP4, MP3 และ PDF ส่วนใหญ่ถูกบีบมาแล้ว บีบซ้ำจึงลดได้น้อย ถ้าเป็นรูป ให้ใช้<a href="#images">หน้าลดขนาดรูป</a>แทน</p>` },
@@ -129,11 +137,13 @@ en: { t: "Shrink pictures", s: "Make many pictures smaller at once, so they are 
 { id: "password", g: "lock", mood: "wow",
 th: { t: "ล็อกด้วยรหัสผ่าน", s: "ใครรู้รหัสก็เปิดได้ จึงต้องตั้งรหัสให้ดี", b: `
 <h2>ทำทีละขั้น</h2><ol class="steps"><li>ในหน้า {{บีบอัด}} เลือก {{รหัสผ่าน}} ที่ {{การป้องกัน}}</li><li>พิมพ์รหัสสองครั้ง หรือกด {{สุ่มรหัสผ่าน}} แอพจะคัดลอกรหัสไว้ให้</li><li>เก็บรหัสไว้ในที่ปลอดภัย แล้วกด {{บีบอัดและล็อก}}</li></ol>
+<figure class="pic" data-shot="password" data-alt="เลือกรหัสผ่าน แล้วพิมพ์สองครั้งหรือกดสุ่ม"></figure>
 <div data-demo="password"></div>
 <h2>แต่ละรูปแบบซ่อนอะไร</h2><div class="wide"><table><tr><th>รูปแบบ</th><th>รายชื่อไฟล์ข้างใน</th></tr><tr><td>.ingun</td><td>ซ่อน</td></tr><tr><td>.7z</td><td>ซ่อน</td></tr><tr><td>.zip</td><td>ยังมองเห็น</td></tr></table></div><p>ZIP ที่ล็อกไว้ใช้ AES-256 ผู้รับเปิดด้วย 7-Zip หรือ WinRAR ได้</p>
 <div class="warn"><b>ลืมแล้วกู้ไม่ได้</b>ไม่มีใครเปิดไฟล์ให้ได้ รวมถึงเราด้วย และอย่าส่งรหัสในอีเมลฉบับเดียวกับไฟล์</div>` },
 en: { t: "Lock with a password", s: "Anyone who knows it can open the file, so choose it well", b: `
 <h2>Step by step</h2><ol class="steps"><li>On {{Compress}}, choose {{Password}} under {{Protection}}.</li><li>Type it twice, or press {{Generate one}}. The app copies the new password for you.</li><li>Keep it somewhere safe, then press {{Compress and lock}}.</li></ol>
+<figure class="pic" data-shot="password" data-alt="Choose Password, then type it twice or generate one, shown in Thai"></figure>
 <div data-demo="password"></div>
 <h2>What each format hides</h2><div class="wide"><table><tr><th>Format</th><th>The list of files inside</th></tr><tr><td>.ingun</td><td>Hidden</td></tr><tr><td>.7z</td><td>Hidden</td></tr><tr><td>.zip</td><td>Still visible</td></tr></table></div><p>A locked ZIP uses AES-256. The other person can open it with 7-Zip or WinRAR.</p>
 <div class="warn"><b>A forgotten password is gone</b>Nobody can open the file for you, and that includes us. Never send the password in the same email as the file.</div>` } },
@@ -144,6 +154,7 @@ th: { t: "สร้างและแลกกุญแจ", s: "ทำครั
 <h2>สร้างกุญแจของคุณ</h2><ol class="steps"><li>เปิดหน้า {{กุญแจ}} แล้วกด {{สร้างกุญแจ}}</li><li>ใส่ {{ชื่อของคุณ}} พิมพ์ {{รหัสผ่านของกุญแจ}} สองครั้ง แล้วกด {{สร้าง}}</li><li>กด {{สำรองกุญแจส่วนตัว}} แล้ว {{บันทึกไฟล์สำรอง}} เก็บไว้ในที่ปลอดภัย เช่น แฟลชไดรฟ์</li></ol>
 <figure class="pic" data-shot="keys" data-alt="หน้ากุญแจและผู้รับ มีรหัสตรวจสอบของกุญแจ"></figure>
 <h2>แลกกุญแจกับอีกคน</h2><ol class="steps"><li><span data-p="windows mac">กด {{บันทึกกุญแจสาธารณะ}} แล้วส่งไฟล์ .ingunpub</span><span data-p="android">แตะ {{ส่งกุญแจสาธารณะ}} แล้วเลือกแอพที่จะส่ง</span> หรือกด {{คัดลอกเป็นข้อความ}} แล้ววางในแชต</li><li>เมื่อได้กุญแจของเขา กด {{เพิ่มจากไฟล์}} หรือ {{เพิ่มจากข้อความ}}</li><li>โทรหากัน แล้วอ่าน {{รหัสตรวจสอบ}} ถ้าตรงกันค่อยกด {{เพิ่ม}}</li></ol>
+<figure class="pic" data-shot="keyadd" data-alt="ก่อนกดเพิ่ม ให้เทียบรหัสตรวจสอบกับเจ้าของกุญแจ"></figure>
 <div data-demo="code"></div>
 <h2>ย้ายเครื่องหรือลงแอพใหม่</h2><p>กด {{นำเข้ากุญแจสำรอง}} เลือกไฟล์ที่เคยสำรองไว้ ใส่รหัสผ่านของกุญแจตอนที่สำรอง แล้วกด {{ปลดล็อก}} ปุ่มนี้มีเฉพาะตอนที่เครื่องยังไม่มีกุญแจ จึงควรนำเข้าก่อนสร้างกุญแจใหม่</p>
 <div class="warn"><b>ไม่มีไฟล์สำรอง ก็ไม่มีทางกู้</b>ถ้าเครื่องหายหรือลบแอพ ไฟล์ที่ล็อกถึงคุณจะเปิดไม่ได้อีก สำรองกุญแจวันนี้เลย</div>` },
@@ -152,6 +163,7 @@ en: { t: "Make and swap keys", s: "Do it once, then send private files without p
 <h2>Create your key</h2><ol class="steps"><li>Open {{Keys}} and press {{Create a key}}.</li><li>Enter {{Your name}}, type a {{Key password}} twice and press {{Create}}.</li><li>Press {{Back up private key}}, then {{Save the backup}}, and keep it somewhere safe, such as a USB stick.</li></ol>
 <figure class="pic" data-shot="keys" data-alt="The Keys page, in Thai, with the check code"></figure>
 <h2>Swap keys with someone</h2><ol class="steps"><li><span data-p="windows mac">Press {{Save my public key}} and send the .ingunpub file</span><span data-p="android">Tap {{Send my public key}} and choose an app</span>, or press {{Copy as text}} and paste it in a chat.</li><li>When you get theirs, press {{Add from file}} or {{Add from text}}.</li><li>Call each other and read out the {{Check code}}. Press {{Add}} only if it matches.</li></ol>
+<figure class="pic" data-shot="keyadd" data-alt="Compare the check code with the owner before you press Add, shown in Thai"></figure>
 <div data-demo="code"></div>
 <h2>New device or reinstalled app</h2><p>Press {{Restore a backup}} choose the file you saved, type the password the key had at that time and press {{Unlock}}. The button is there only while the device has no key, so restore before you create a new one.</p>
 <div class="warn"><b>No backup, no way back</b>If the device is lost or the app removed, files locked for you can never be opened again. Make a backup today.</div>` } },

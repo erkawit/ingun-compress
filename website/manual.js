@@ -42,6 +42,7 @@ const plain = s => { const d = new DOMParser().parseFromString(inline(s), "text/
 
 /* Real screenshots: img/app/<desktop|android>-<name>-<light|dark>.webp. SHOTS in manual-text.js lists the ones that exist and their size. */
 const shotOf = n => { const set = device === "android" ? "android" : "desktop"; return SHOTS[set][n] && { set, size: SHOTS[set][n] } };
+const tourShot = () => device === "android" ? "compress" : "folders";
 const picture = f => {
   const n = f.dataset.shot, s = shotOf(n), fr = el("div", "fr"); if (!s) { f.remove(); return fr }
   if (s.set === "android") f.classList.add("ph");
@@ -51,7 +52,7 @@ const picture = f => {
 
 const DEMOS = {
   tour(box) {
-    const f = el("figure", "pic"); f.dataset.shot = "folders"; f.dataset.alt = L("แตะตัวเลขบนภาพ หรือแตะรายการด้านล่าง", "Tap a number on the picture, or an item below"); box.className = ""; box.append(f);
+    const f = el("figure", "pic"); f.dataset.shot = tourShot(); f.dataset.alt = L("แตะตัวเลขบนภาพ หรือแตะรายการด้านล่าง", "Tap a number on the picture, or an item below"); box.className = ""; box.append(f);
     const fr = picture(f), list = el("ol", "spots"), all = [];
     const pick = n => all.forEach(([a, b], i) => [a, b].forEach(x => x.setAttribute("aria-pressed", i === n)));
     TOUR[device].forEach(([x, y, th, en, th2, en2], i) => {
@@ -118,7 +119,7 @@ const render = (scroll = true) => {
   const text = plain(p.b); if (home) { dev.style.marginTop = "24px" } body.append(dev, ...text.childNodes);
   body.querySelectorAll("h2").forEach((h, i) => h.id = page.id + "/" + (i + 1));
   body.querySelectorAll(".tip,.warn").forEach(t => { const d = el("div"); d.append(...t.childNodes); t.innerHTML = cat(t.dataset.mood || (t.className === "tip" ? "wink" : "wow")); t.append(d) });
-  body.querySelectorAll("[data-shot]").forEach(picture); body.querySelectorAll("[data-demo=tour]").forEach(b => { if (!shotOf("folders") || !TOUR[device].length) { b.previousElementSibling?.remove(); b.remove() } });
+  body.querySelectorAll("[data-shot]").forEach(picture); body.querySelectorAll("[data-demo=tour]").forEach(b => { if (!shotOf(tourShot()) || !TOUR[device].length) { b.previousElementSibling?.remove(); b.remove() } });
   body.querySelectorAll("[data-keys]").forEach(keyTable);
   body.querySelectorAll("[data-demo]").forEach(b => { const k = b.dataset.demo; b.className = "demo"; let say = () => {}, out; if (TITLES[k]) { const h = el("div", "h"); h.innerHTML = cat("wink"); h.append(el("span", "", L(...TITLES[k]))); b.append(h); out = el("p", "say"); out.setAttribute("aria-live", "polite"); say = s => out.textContent = s } DEMOS[k](b, say); if (out) b.append(out) });
   body.querySelectorAll(".pic img").forEach(m => { if (m.closest("[data-demo]")) return; const a = el("a", m.className); a.href = m.src; a.target = "_blank"; a.rel = "noopener"; a.setAttribute("aria-label", L("เปิดภาพขนาดเต็ม: ", "Open full-size picture: ") + m.alt); m.className = ""; m.replaceWith(a); a.append(m) });
