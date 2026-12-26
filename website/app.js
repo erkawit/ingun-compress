@@ -104,7 +104,7 @@ const keys = async () => {
 const live = k => R.published && R[k].url;
 const dl = (k, name) => live(k) ? `<a class="btn" href="${R[k].url}">${icon("down")}${L("ดาวน์โหลดสำหรับ ", "Download for ") + name}</a>` : `<span class="wait">${icon("clock")}${L("กำลังเตรียมดาวน์โหลด", "Download coming soon")}</span>`;
 // Under the main button: the portable version, and a pointer to the first-open steps (the installers are not signed yet).
-const extra = k => !live(k) ? "" : (R[k].portable ? `<p class="also"><a href="${R[k].portable}">${L("รุ่นพกพา ไม่ต้องติดตั้ง", "Portable, no installation")}</a> ${R[k].portableSize}</p>` : "") + (k === "android" ? "" : `<p class="also">${L("เปิดครั้งแรกเครื่องจะเตือน", "You will see a warning the first time.")} <a href="#first-open">${L("ดูวิธีเปิด", "How to open it")}</a></p>`);
+const extra = k => !live(k) ? "" : (R[k].portable ? `<p class="also"><a href="${R[k].portable}">${L("รุ่นพกพา ไม่ต้องติดตั้ง", "Portable, no installation")}</a> ${R[k].portableSize}</p>` : "") + (k === "android" ? `<p class="also">${L("มีแอพรุ่นก่อนอยู่แล้ว ต้องสำรองกุญแจและถอนก่อน", "Have an earlier copy? Back up your key and remove it first.")} <a href="manual.html#install">${L("ดูวิธีทำ", "See how")}</a></p>` : `<p class="also">${L("เปิดครั้งแรกเครื่องจะเตือน", "You will see a warning the first time.")} <a href="#first-open">${L("ดูวิธีเปิด", "How to open it")}</a></p>`);
 const list = (id, a) => $(id).innerHTML = a.map(x => `<li>${x}</li>`).join("");
 const OS = [["windows", "Windows"], ["mac", "Mac"], ["android", "Android"]];
 let first = true;
