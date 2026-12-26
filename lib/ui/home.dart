@@ -10,6 +10,7 @@ import 'keys.dart';
 import 'open.dart';
 import 'pictures.dart';
 import 'settings.dart';
+import 'update.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, this.files = const []});
@@ -148,7 +149,7 @@ class _HomePageState extends State<HomePage> {
             take([for (final f in d.files) f.path], dropped: true);
           },
           child: Stack(children: [
-            body,
+            Column(children: [const UpdateBanner(), Expanded(child: body)]),
             if (over)
               Positioned.fill(
                 child: IgnorePointer(

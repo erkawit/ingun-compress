@@ -1,5 +1,6 @@
 import Cocoa
 import FlutterMacOS
+import UniformTypeIdentifiers
 
 @main
 class AppDelegate: FlutterAppDelegate {
@@ -17,12 +18,41 @@ class AppDelegate: FlutterAppDelegate {
         NSApp.appearance = (call.arguments as? String).flatMap { names[$0] }.flatMap { NSAppearance(named: $0) }
         return result(nil)
       }
+      if call.method == "defaults", let types = call.arguments as? [String] {
+        return result(Dictionary(uniqueKeysWithValues: types.map { ($0, Self.opener($0)) }))
+      }
+      if call.method == "setDefaults", let types = call.arguments as? [String] {
+        let path = Bundle.main.bundlePath
+        // The system would remember a place that is gone after the disk image closes.
+        if path.hasPrefix("/Volumes/") || path.contains("/AppTranslocation/") {
+          return result(FlutterError(code: "move", message: path, details: nil))
+        }
+        return Self.setDefaults(types[...], result)
+      }
       guard call.method == "opened", let self else { return result(FlutterMethodNotImplemented) }
       self.ready = true
       result(self.waiting)
       self.waiting = []
     }
     channel = c
+  }
+
+  /// Whether this app, another one, or none opens such files.
+  private static func opener(_ ext: String) -> String {
+    guard let type = UTType(filenameExtension: ext), let app = NSWorkspace.shared.urlForApplication(toOpen: type) else { return "none" }
+    return Bundle(url: app)?.bundleIdentifier == Bundle.main.bundleIdentifier ? "us" : "other"
+  }
+
+  /// One type after another, since newer systems ask about each. Stops at the first refusal.
+  private static func setDefaults(_ types: ArraySlice<String>, _ result: @escaping FlutterResult) {
+    guard let ext = types.first else { return result(nil) }
+    guard let type = UTType(filenameExtension: ext) else { return setDefaults(types.dropFirst(), result) }
+    NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpen: type) { error in
+      DispatchQueue.main.async {
+        if let error { return result(FlutterError(code: "io", message: error.localizedDescription, details: nil)) }
+        setDefaults(types.dropFirst(), result)
+      }
+    }
   }
 
   override func application(_ application: NSApplication, open urls: [URL]) {

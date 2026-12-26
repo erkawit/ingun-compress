@@ -8,6 +8,7 @@ pub mod paths;
 pub mod pictures;
 pub mod sealed;
 pub mod unpack;
+pub mod update;
 
 use std::ffi::{CStr, CString, c_char};
 use std::path::PathBuf;
@@ -44,6 +45,9 @@ enum Ask {
     KeyPassword { file: PathBuf, old: String, new: String },
     KeyLockAll,
     PublicRead { text: String },
+    /// The files of a release, if its signature is right.
+    UpdateRead { text: String, signature: String },
+    UpdateFile { path: PathBuf, sha256: String },
     Version,
 }
 
@@ -108,6 +112,13 @@ fn run(ask: Ask) -> Res<Value> {
                 v["name"] = f["name"].clone();
             }
             ok(v)
+        }
+        Ask::UpdateRead { text, signature } => {
+            ok(serde_json::to_value(update::read(&text, &signature, update::KEY)?).unwrap())
+        }
+        Ask::UpdateFile { path, sha256 } => {
+            update::check_file(&path, &sha256)?;
+            ok(json!({}))
         }
         Ask::Version => ok(json!({ "version": env!("CARGO_PKG_VERSION") })),
     }

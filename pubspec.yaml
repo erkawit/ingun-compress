@@ -1,7 +1,7 @@
 name: ingun_compress
 description: "IngUn Compress: smaller files and safe sending for Windows, Mac, Android and iOS."
 publish_to: 'none'
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: ^3.14.4

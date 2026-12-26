@@ -35,6 +35,17 @@ $saved = Get-ChildItem $env:APPDATA -Recurse -Filter ingun.json -ErrorAction Sil
 if ((Get-Content $saved.FullName -Raw | ConvertFrom-Json).theme -ne 'dark') { throw 'The colors did not change' }
 [Ui]::Click(48, 161); Start-Sleep 2; Shot '6-dark-folders'
 Stop-Process $p
+# Windows can offer the app for every archive type.
+$caps = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\RegisteredApplications').GetValue('IngUn Compress')
+$types = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$caps\FileAssociations")
+foreach ($x in '.zip', '.7z', '.rar', '.zst') { if ($types.GetValue($x) -ne 'IngUnCompress.File') { throw "Windows is not told about $x" } }
+# An update installs over the running app without questions, and opens it again.
+$p = Start-Process $exe -PassThru; Start-Sleep 8
+Start-Process dist\IngUn-Compress-Setup.exe '/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /UPDATE=1' -Wait; Start-Sleep 10
+$n = @(Get-Process IngUnCompress -ErrorAction SilentlyContinue)
+if ($n.Count -ne 1 -or $n[0].Id -eq $p.Id) { throw 'The update did not open the app again' }
+[Ui]::Click(48, 551); Start-Sleep 3; Shot '8-settings'
+Stop-Process $n
 # The right-click menu, run the way Explorer does.
 foreach ($k in '*\shell\IngUnCompress', 'Directory\shell\IngUnCompress', 'SystemFileAssociations\.zip\shell\IngUnOpen') {
   $r = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Software\Classes\$k\command")

@@ -51,6 +51,8 @@ Future<dynamic> ask(String what, [Map<String, Object?> args = const {}]) async {
 
 /// A long task with progress that can be cancelled.
 class Job extends ChangeNotifier {
+  /// How many are at work now.
+  static int running = 0;
   static int _next = DateTime.now().microsecondsSinceEpoch;
   final int id = _next++;
   double? part;
@@ -58,6 +60,7 @@ class Job extends ChangeNotifier {
   bool cancelled = false;
 
   Future<dynamic> run(String what, Map<String, Object?> args) async {
+    running++;
     final t = Timer.periodic(const Duration(milliseconds: 120), (_) {
       final j = jsonDecode(_take(_job(id, 0))) as Map<String, dynamic>;
       final total = j['total'] as int;
@@ -68,6 +71,7 @@ class Job extends ChangeNotifier {
     try {
       return await ask(what, {'job': id, ...args});
     } finally {
+      running--;
       t.cancel();
       _take(_job(id, 2));
     }

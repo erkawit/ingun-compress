@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +10,7 @@ import 'files.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'ui/home.dart';
+import 'update.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +22,7 @@ Future<void> main(List<String> args) async {
   await app.load();
   await paintTitleBar(app.theme.name);
   runApp(IngUnApp(files: args));
+  unawaited(updater.checkNow());
 }
 
 class IngUnApp extends StatelessWidget {

@@ -1,6 +1,6 @@
 ﻿; Inno Setup script. Build: iscc /DAppVersion=1.0.0 installer\ingun.iss
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 [Setup]
 AppId={{2F0B6C1E-8D3A-4B57-9E43-7C51D0A9E6B2}
@@ -48,6 +48,34 @@ Root: HKA; Subkey: "Software\Classes\IngUnCompress.File\shell\open\command"; Val
 Root: HKA; Subkey: "Software\Classes\.zip\OpenWithProgids"; ValueType: string; ValueName: "IngUnCompress.File"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.7z\OpenWithProgids"; ValueType: string; ValueName: "IngUnCompress.File"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.rar\OpenWithProgids"; ValueType: string; ValueName: "IngUnCompress.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.tar\OpenWithProgids"; ValueType: string; ValueName: "IngUnCompress.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.gz\OpenWithProgids"; ValueType: string; ValueName: "IngUnCompress.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.tgz\OpenWithProgids"; ValueType: string; ValueName: "IngUnCompress.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.bz2\OpenWithProgids"; ValueType: string; ValueName: "IngUnCompress.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.tbz2\OpenWithProgids"; ValueType: string; ValueName: "IngUnCompress.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.xz\OpenWithProgids"; ValueType: string; ValueName: "IngUnCompress.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.txz\OpenWithProgids"; ValueType: string; ValueName: "IngUnCompress.File"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.zst\OpenWithProgids"; ValueType: string; ValueName: "IngUnCompress.File"; ValueData: ""; Flags: uninsdeletevalue
+
+; Puts the app on Windows' own page for default apps, where the person can choose it for these files.
+Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "IngUn Compress"; ValueData: "Software\IngUn Compress\Capabilities"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\IngUn Compress"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "IngUn Compress"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\IngUnCompress.exe,0"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "บีบอัด เปิด และล็อกไฟล์"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".ingun"; ValueData: "IngUnCompress.File"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".ingunpub"; ValueData: "IngUnCompress.File"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".zip"; ValueData: "IngUnCompress.File"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".7z"; ValueData: "IngUnCompress.File"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".rar"; ValueData: "IngUnCompress.File"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".tar"; ValueData: "IngUnCompress.File"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".gz"; ValueData: "IngUnCompress.File"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".tgz"; ValueData: "IngUnCompress.File"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".bz2"; ValueData: "IngUnCompress.File"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".tbz2"; ValueData: "IngUnCompress.File"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".xz"; ValueData: "IngUnCompress.File"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".txz"; ValueData: "IngUnCompress.File"
+Root: HKA; Subkey: "Software\IngUn Compress\Capabilities\FileAssociations"; ValueType: string; ValueName: ".zst"; ValueData: "IngUnCompress.File"
 
 ; The right-click menu. For one item: Windows would start the app once for each of several,
 ; and those go through "Send to" instead.
@@ -98,3 +126,11 @@ Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.zst\shell\IngUnOpen
 
 [Run]
 Filename: "{app}\IngUnCompress.exe"; Description: "{cm:LaunchProgram,IngUn Compress}"; Flags: nowait postinstall skipifsilent
+; The app starts the installer like this to update itself, and expects to be opened again.
+Filename: "{app}\IngUnCompress.exe"; Flags: nowait; Check: IsUpdate
+
+[Code]
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
