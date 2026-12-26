@@ -1,9 +1,14 @@
 package com.ingun.compress
 
 import android.Manifest
+import android.app.PendingIntent
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
 import android.net.Uri
@@ -14,6 +19,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.webkit.MimeTypeMap
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -51,6 +57,17 @@ class MainActivity : FlutterActivity() {
                     }
                     "pick" -> pick(call.argument<Boolean>("many")!!, call.argument<Boolean>("pictures")!!, result)
                     "publish" -> withPermission { run { publish(File(call.argument<String>("path")!!)) } }
+                    "install" -> work.execute {
+                        val r = runCatching { install(File(call.argument<String>("path")!!), result) }
+                        r.onFailure { ui.post { result.error("io", it.message, null) } }
+                    }
+                    "defaults" -> run { (call.arguments as List<*>).associate { (it as String) to opener(it).first } }
+                    "setDefaults" -> try {
+                        (call.arguments as List<*>).firstOrNull()?.let { choose(it as String) }
+                        result.success(null)
+                    } catch (e: ActivityNotFoundException) {
+                        result.error("io", e.message, null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -63,6 +80,87 @@ class MainActivity : FlutterActivity() {
             val r = runCatching { receive(intent) }.getOrDefault(emptyList())
             if (r.isNotEmpty()) ui.post { channel?.invokeMethod("opened", r) }
         }
+    }
+
+    /** Hands a new version of this app to the system, which checks that the same key signed it. Answers once the system has taken over. */
+    private fun install(apk: File, result: MethodChannel.Result) {
+        val installer = packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(packageName)
+            setSize(apk.length())
+            // Only works when this app also installed the current version; the system asks otherwise.
+            if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
+        val id = installer.createSession(params)
+        val action = "$packageName.INSTALL.$id"
+        var answered = false
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, i: Intent) {
+                val status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+                val asks = status == PackageInstaller.STATUS_PENDING_USER_ACTION
+                var ok = status == PackageInstaller.STATUS_SUCCESS || status == PackageInstaller.STATUS_FAILURE_ABORTED
+                if (asks) {
+                    @Suppress("DEPRECATION")
+                    val confirm = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                    ok = confirm != null && runCatching { startActivity(confirm) }.isSuccess
+                } else {
+                    applicationContext.unregisterReceiver(this)
+                }
+                if (answered) return
+                answered = true
+                if (ok) result.success(null) else result.error("io", i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), null)
+            }
+        }
+        val filter = IntentFilter(action)
+        if (Build.VERSION.SDK_INT >= 33) {
+            applicationContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            applicationContext.registerReceiver(receiver, filter)
+        }
+        try {
+            installer.openSession(id).use { s ->
+                s.openWrite("app", 0, apk.length()).use { to ->
+                    apk.inputStream().use { it.copyTo(to) }
+                    s.fsync(to)
+                }
+                // The system fills in its answer, so this one has to be changeable. It names this app, so no other gets it.
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+                s.commit(PendingIntent.getBroadcast(this, id, Intent(action).setPackage(packageName), flags).intentSender)
+            }
+        } catch (e: Exception) {
+            applicationContext.unregisterReceiver(receiver)
+            runCatching { installer.abandonSession(id) }
+            throw e
+        }
+    }
+
+    /** What another app would send to open such a file. Nothing is behind the address, and [copy] leaves it out. */
+    private fun sample(ext: String): Intent {
+        val usual = mapOf("zip" to "application/zip", "7z" to "application/x-7z-compressed", "rar" to "application/vnd.rar")
+        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: usual[ext] ?: "application/octet-stream"
+        return Intent(Intent.ACTION_VIEW)
+            .addCategory(Intent.CATEGORY_DEFAULT)
+            .setDataAndType(Uri.parse("content://$packageName.sample/sample.$ext"), mime)
+    }
+
+    /** Whether this app, another one, or none always opens such files, and which other one. */
+    private fun opener(ext: String): Pair<String, String?> {
+        val i = sample(ext)
+        val now = packageManager.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        // With no choice made, the answer is the system's own list of apps, which cannot open files itself.
+        val able = packageManager.queryIntentActivities(i, PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo.packageName }
+        return when (now) {
+            packageName -> "us" to null
+            in able -> "other" to now
+            else -> "none" to null
+        }
+    }
+
+    /** Android lets only the person choose: in its list of apps, or by clearing the choice made for another app. */
+    private fun choose(ext: String) {
+        val (who, other) = opener(ext)
+        startActivity(if (who == "other") Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$other")) else sample(ext))
     }
 
     /** Copies what another app handed over, since its permission ends soon. */

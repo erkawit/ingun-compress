@@ -24,6 +24,13 @@ class AppState extends ChangeNotifier {
   String? lang;
   ThemeMode theme = ThemeMode.system;
 
+  /// Looks for a new version once a day.
+  bool autoUpdate = true;
+  DateTime updateChecked = DateTime(2000);
+
+  /// The newest version seen, so that a waiting one is shown again at the next start.
+  String? updateSeen;
+
   /// Where the file browser was last.
   String? folder;
   final List<Person> people = [];
@@ -44,6 +51,9 @@ class AppState extends ChangeNotifier {
       final j = jsonDecode(await _file.readAsString()) as Map<String, dynamic>;
       lang = j['lang'] as String?;
       folder = j['folder'] as String?;
+      autoUpdate = j['autoUpdate'] as bool? ?? true;
+      updateChecked = DateTime.tryParse(j['updateChecked'] as String? ?? '') ?? DateTime(2000);
+      updateSeen = j['updateSeen'] as String?;
       theme = ThemeMode.values.asNameMap()[j['theme']] ?? ThemeMode.system;
       for (final x in j['people'] as List? ?? []) {
         // Reads the key again, so an edited file cannot pass one off under another code.
@@ -76,7 +86,15 @@ class AppState extends ChangeNotifier {
   void save() {
     try {
       File('${_file.path}.tmp')
-        ..writeAsStringSync(jsonEncode({'lang': lang, 'theme': theme.name, 'folder': folder, 'people': people}), flush: true)
+        ..writeAsStringSync(jsonEncode({
+          'lang': lang,
+          'theme': theme.name,
+          'folder': folder,
+          'autoUpdate': autoUpdate,
+          'updateChecked': updateChecked.toIso8601String(),
+          'updateSeen': updateSeen,
+          'people': people,
+        }), flush: true)
         ..renameSync(_file.path);
     } on FileSystemException catch (e) {
       debugPrint('Settings: $e');

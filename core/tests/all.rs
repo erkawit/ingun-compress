@@ -567,3 +567,23 @@ fn photos_turn_upright_and_lose_their_place() {
         assert!(i[(100, 50)][0] > 180 && i[(100, 350)][2] > 180, "{format} {keep} is upside down");
     }
 }
+
+#[test]
+fn a_new_version_must_be_signed() {
+    use ingun_core::update;
+    let list = include_str!("data/update/update.json");
+    let sig = include_str!("data/update/update.json.sig");
+    let key = include_str!("data/update/test.pub");
+    let r = update::read(list, sig, key).unwrap();
+    assert_eq!(r.version, "9.9.9");
+    assert_eq!(update::read(&list.replace("9.9.9", "9.9.8"), sig, key).unwrap_err().code, "bad_update");
+    assert_eq!(update::read(list, "", key).unwrap_err().code, "bad_update");
+    // The app itself trusts only the release key.
+    assert_eq!(update::read(list, sig, update::KEY).unwrap_err().detail, "signature");
+    let d = tempfile::tempdir().unwrap();
+    let f = d.path().join("a.bin");
+    std::fs::write(&f, "abc").unwrap();
+    update::check_file(&f, &r.files["a.bin"].sha256).unwrap();
+    std::fs::write(&f, "abd").unwrap();
+    assert_eq!(update::check_file(&f, &r.files["a.bin"].sha256).unwrap_err().code, "bad_update");
+}
