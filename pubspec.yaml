@@ -1,0 +1,44 @@
+name: ingun_compress
+description: "IngUn Compress: smaller files and safe sending for Windows, Mac, Android and iOS."
+publish_to: 'none'
+version: 1.1.0+2
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.1.0
+  cupertino_ui: ^1.1.8
+  ffi: ^2.2.0
+  path: ^1.9.1
+  path_provider: ^2.1.7
+  file_selector: ^1.1.0
+  desktop_drop: ^0.8.4
+  share_plus: ^13.3.1
+  hooks: ^2.1.0
+  native_toolchain_rust: ^1.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon.png
+    - assets/fonts/OFL.txt
+    - assets/unrar.txt
+    - assets/rust.txt
+  fonts:
+    # Loopless Thai with matching Latin, by Cadson Demak (SIL Open Font License).
+    - family: Anuphan
+      fonts:
+        - asset: assets/fonts/Anuphan-Regular.ttf
+        - { asset: assets/fonts/Anuphan-Medium.ttf, weight: 500 }
+        - { asset: assets/fonts/Anuphan-SemiBold.ttf, weight: 600 }
+        - { asset: assets/fonts/Anuphan-Bold.ttf, weight: 700 }
