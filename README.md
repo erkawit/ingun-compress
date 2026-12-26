@@ -6,6 +6,8 @@
 
 Compresses any file, makes pictures smaller, and locks files so they are safe to email. For Windows 10/11, macOS 12+ and Android 7+, with an iOS 15+ project. One Flutter interface over a Rust core. Everything runs on the device; the app never goes online.
 
+ดาวน์โหลดและคู่มือ / Downloads and guide: https://ingun-compress.vercel.app/
+
 ## What it does
 
 | | |
@@ -52,6 +54,8 @@ flutter build ios --release         # needs an Apple Developer team in Xcode
 | `core/` | Formats, encryption and pictures, in Rust |
 | `lib/` | The interface |
 | `installer/`, `tool/` | Installers, signing, icons and checks |
+
+The website and the files it offers are in the branch `website`, which Vercel serves. They are kept out of this branch because the installers are large.
 
 Publishing a release on GitHub, tagged like `v1.0.0`, builds, tests and attaches the installers. The APK is signed with the key in the Actions secret `INGUN_SIGNING_KEY`; its public certificate is `android/signing/cert.pem`.
 

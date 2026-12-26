@@ -195,6 +195,7 @@ jobs:
         run: |
           mkdir out && cd in
           for d in *; do case $d in
+            android-unsigned) ;; # the sign job's file is the same app
             *-pictures) (cd "$d" && zip -qr "../../out/$d.zip" .) ;;
             *) cp "$d"/* ../out/ ;;
           esac; done
