@@ -1,14 +1,19 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'core.dart';
 import 'text.dart';
 
-final bool phone = Platform.isAndroid || Platform.isIOS;
+/// Tests turn this on to use the app the way it is on Android.
+@visibleForTesting
+bool android = Platform.isAndroid;
+bool get phone => android || Platform.isIOS;
 const _system = MethodChannel('ingun/system');
 
 const archiveExt = {'ingun', 'zip', '7z', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'tbz2', 'xz', 'txz', 'zst'};
@@ -29,12 +34,24 @@ Future<List<String>> openedFiles(void Function(List<String>) later) async {
   }
 }
 
+/// Whether the app may look through the folders. Only Android has to be asked.
+Future<bool> mayBrowse() async => !android || (await _system.invokeMethod<bool>('mayBrowse') ?? false);
+
+/// Leads to where the person allows it. The answer is there when the app is in front again.
+Future<void> askToBrowse() => _system.invokeMethod<void>('askToBrowse');
+
+/// The usual folders and the drives, each with its kind.
+Future<List<(String, String)>> places() async {
+  final l = android ? await _system.invokeListMethod<Map>('places') ?? [] : await ask('places') as List;
+  return [for (final x in l) (x['kind'] as String, x['path'] as String)];
+}
+
 Future<List<String>> _pick({bool many = true, bool pictures = false}) async =>
     (await _system.invokeListMethod<String>('pick', {'many': many, 'pictures': pictures})) ?? [];
 
-Future<List<String>> pickFiles() async => Platform.isAndroid ? _pick() : [for (final f in await openFiles()) f.path];
+Future<List<String>> pickFiles() async => android ? _pick() : [for (final f in await openFiles()) f.path];
 
-Future<List<String>> pickPictures() async => Platform.isAndroid
+Future<List<String>> pickPictures() async => android
     ? _pick(pictures: true)
     : [
       for (final f in await openFiles(acceptedTypeGroups: [
@@ -44,14 +61,14 @@ Future<List<String>> pickPictures() async => Platform.isAndroid
     ];
 
 /// Phones know no file type for most archives, so all files are offered.
-Future<String?> pickOne() async => Platform.isAndroid ? (await _pick(many: false)).firstOrNull : (await openFile())?.path;
+Future<String?> pickOne() async => android ? (await _pick(many: false)).firstOrNull : (await openFile())?.path;
 
 Future<String?> pickFolder() => getDirectoryPath();
 
 /// Where results go when nothing else was chosen. Android gets a private
 /// folder first; [publish] then copies the result to Downloads.
 Future<String> outputFolder(String? beside) async {
-  if (Platform.isAndroid) {
+  if (android) {
     final d = Directory(p.join((await getTemporaryDirectory()).path, 'out', '${DateTime.now().microsecondsSinceEpoch}'));
     return (await d.create(recursive: true)).path;
   }
@@ -61,7 +78,7 @@ Future<String> outputFolder(String? beside) async {
 
 /// Copies a result to Downloads on Android. Elsewhere it is already in place.
 Future<void> publish(String path) async {
-  if (Platform.isAndroid) await _system.invokeMethod<String>('publish', {'path': path});
+  if (android) await _system.invokeMethod<String>('publish', {'path': path});
 }
 
 /// Where to find the result, in words, on phones.

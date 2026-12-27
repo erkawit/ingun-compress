@@ -68,7 +68,8 @@ List<Item> sorted(Iterable<Item> items, SortBy by, bool down) {
 }
 
 /// Rows with columns to sort by. Click, Ctrl, Shift, arrows, Enter and
-/// Backspace work as in other file managers.
+/// Backspace work as in other file managers. On phones a tap opens and a long
+/// press chooses.
 class ItemTable extends StatefulWidget {
   const ItemTable({
     super.key,
@@ -82,6 +83,7 @@ class ItemTable extends StatefulWidget {
     this.times = true,
     this.autofocus = false,
     this.place,
+    this.opens,
   });
   final List<Item> items;
   final Set<String> chosen;
@@ -97,11 +99,17 @@ class ItemTable extends StatefulWidget {
 
   /// The folder shown. A new one starts at the top; the same one stays where it was.
   final String? place;
+
+  /// Whether a tap on a phone opens this file rather than choosing it. Folders always open.
+  final bool Function(Item)? opens;
   @override
   State<ItemTable> createState() => _ItemTableState();
 }
 
-const _row = 40.0;
+const headHeight = 40.0;
+
+/// On phones a row has two lines and room for a finger.
+double rowHeight(BuildContext context) => phone ? 24 + MediaQuery.textScalerOf(context).scale(34) : 40;
 
 class _ItemTableState extends State<ItemTable> {
   final focus = FocusNode(), scroll = ScrollController();
@@ -156,6 +164,11 @@ class _ItemTableState extends State<ItemTable> {
 
   void tap(int i) {
     focus.requestFocus();
+    if (phone) {
+      final x = rows[i];
+      final opens = widget.chosen.isEmpty && (x.dir || (widget.opens?.call(x) ?? false));
+      return opens ? widget.onOpen(x) : toggle(i);
+    }
     final keys = HardwareKeyboard.instance;
     if (keys.isShiftPressed) return range(i);
     if (keys.isControlPressed || keys.isMetaPressed) return toggle(i);
@@ -181,7 +194,8 @@ class _ItemTableState extends State<ItemTable> {
       if (cursor == null) return KeyEventResult.ignored;
       widget.onOpen(rows[cursor!]);
     } else {
-      final page = scroll.hasClients ? (scroll.position.viewportDimension / _row).floor() : 10;
+      final row = rowHeight(context);
+      final page = scroll.hasClients ? (scroll.position.viewportDimension / row).floor() : 10;
       final at = cursor;
       final to = switch (k) {
         LogicalKeyboardKey.arrowDown => at == null ? 0 : at + 1,
@@ -197,11 +211,11 @@ class _ItemTableState extends State<ItemTable> {
       keys.isShiftPressed ? range(i) : only(i);
       if (scroll.hasClients) {
         final p = scroll.position;
-        final top = i * _row;
+        final top = i * row;
         if (top < p.pixels) {
           scroll.jumpTo(top);
-        } else if (top + _row > p.pixels + p.viewportDimension) {
-          scroll.jumpTo(top + _row - p.viewportDimension);
+        } else if (top + row > p.pixels + p.viewportDimension) {
+          scroll.jumpTo(top + row - p.viewportDimension);
         }
       }
     }
@@ -211,7 +225,8 @@ class _ItemTableState extends State<ItemTable> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final cs = Theme.of(context).colorScheme;
-        final kinds = box.maxWidth >= 640, times = widget.times && box.maxWidth >= 520;
+        final row = rowHeight(context);
+        final kinds = !phone && box.maxWidth >= 640, times = widget.times && (phone || box.maxWidth >= 520);
         final all = rows.isNotEmpty && widget.chosen.length >= rows.length;
         Widget head(SortBy x, String label, {double? width, bool right = false}) {
           final w = Semantics(
@@ -247,7 +262,7 @@ class _ItemTableState extends State<ItemTable> {
 
         return Column(children: [
           Container(
-            height: _row,
+            height: headHeight,
             color: cs.surfaceContainerLow,
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               SizedBox(
@@ -260,9 +275,9 @@ class _ItemTableState extends State<ItemTable> {
                 ),
               ),
               head(SortBy.name, t('name')),
-              head(SortBy.size, t('fileSize'), width: 110, right: true),
+              head(SortBy.size, t('fileSize'), width: phone ? 84 : 110, right: true),
               if (kinds) head(SortBy.kind, t('kind'), width: 140),
-              if (times) head(SortBy.time, t('changed'), width: 170),
+              if (times) head(SortBy.time, t('changed'), width: phone ? 112 : 170),
             ]),
           ),
           const Divider(),
@@ -277,7 +292,7 @@ class _ItemTableState extends State<ItemTable> {
                       controller: scroll,
                       child: ListView.builder(
                         controller: scroll,
-                        itemExtent: _row,
+                        itemExtent: row,
                         itemCount: rows.length,
                         itemBuilder: (context, i) {
                           final x = rows[i];
@@ -289,6 +304,7 @@ class _ItemTableState extends State<ItemTable> {
                               child: InkWell(
                                 canRequestFocus: false,
                                 onTap: () => tap(i),
+                                onLongPress: phone ? () => toggle(i) : null,
                                 onSecondaryTapUp: widget.onMenu == null
                                     ? null
                                     : (d) {
@@ -302,11 +318,16 @@ class _ItemTableState extends State<ItemTable> {
                                   FileIcon(name: x.name, dir: x.dir),
                                   const SizedBox(width: 10),
                                   Expanded(
-                                    child: Text(x.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? cs.onPrimaryContainer : null)),
+                                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Text(x.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? cs.onPrimaryContainer : null)),
+                                      if (phone && (x.size != null || times && x.time != null))
+                                        Text([if (x.size != null) bytes(x.size!), if (times && x.time != null) when(x.time!)].join(' · '),
+                                            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+                                    ]),
                                   ),
-                                  cell(x.size == null ? '' : bytes(x.size!), 110, right: true),
+                                  if (phone) const SizedBox(width: 8) else cell(x.size == null ? '' : bytes(x.size!), 110, right: true),
                                   if (kinds) cell(kindOf(x), 140),
-                                  if (times) cell(x.time == null ? '' : when(x.time!), 170),
+                                  if (times && !phone) cell(x.time == null ? '' : when(x.time!), 170),
                                 ]),
                               ),
                             ),

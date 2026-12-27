@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:material_ui/material_ui.dart' hide Tab;
 
@@ -24,8 +26,8 @@ class _HomePageState extends State<HomePage> {
   final browse = GlobalKey<BrowsePageState>();
   final compress = GlobalKey<CompressPageState>(), open = GlobalKey<OpenPageState>(), pictures = GlobalKey<PicturesPageState>();
 
-  /// Phones do not let an app look through their folders.
-  final tabs = [for (final x in Tab.values) if (!phone || x != Tab.files) x];
+  /// iOS does not let an app look through the folders.
+  final tabs = [for (final x in Tab.values) if (!Platform.isIOS || x != Tab.files) x];
   late Tab tab = tabs.first;
   bool over = false;
 
@@ -106,6 +108,11 @@ class _HomePageState extends State<HomePage> {
         switch (x) {
           Tab.files => BrowsePage(
               key: browse,
+              active: tab == Tab.files,
+              onPick: () {
+                go(Tab.compress);
+                compress.currentState!.pick();
+              },
               onCompress: begin,
               onExtract: extract,
               onShrink: (l) {

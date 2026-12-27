@@ -259,6 +259,88 @@ void main() {
     app.theme = ThemeMode.system;
   });
 
+  /// Answers for Android: [allowed] says whether the files may be listed.
+  void beAndroid(WidgetTester w, bool Function() allowed, {VoidCallback? onAsk}) {
+    android = true;
+    const c = MethodChannel('ingun/system');
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    m.setMockMethodCallHandler(c, (call) async => switch (call.method) {
+          'opened' => <String>[],
+          'mayBrowse' => allowed(),
+          'askToBrowse' => onAsk?.call(),
+          'places' => [
+              {'kind': 'storage', 'path': dir.path},
+            ],
+          _ => null,
+        });
+    addTearDown(() {
+      android = false;
+      m.setMockMethodCallHandler(c, null);
+    });
+  }
+
+  testWidgets('Android lists the files at once, and a tap opens them', (w) async {
+    var allowed = false, asked = false;
+    beAndroid(w, () => allowed, onAsk: () => asked = true);
+    make('รายงาน.txt');
+    Directory(p.join(dir.path, 'งาน')).createSync();
+    make('งาน/ใน.txt');
+    await start(w, const Size(360, 760));
+    await until(w, () => sees(t('browseAllow')), 'the question');
+    await tap(w, find.text(t('browseAllow')));
+    expect(asked, isTrue);
+
+    // Back from the settings
+    allowed = true;
+    w.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    w.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await until(w, () => sees('รายงาน.txt'), 'the files');
+    expect(sees(t('browseAllow')), isFalse);
+
+    // One tap goes in, the back button goes out.
+    await tap(w, find.text('งาน'));
+    await until(w, () => sees('ใน.txt'), 'the inner folder');
+    await w.binding.handlePopRoute();
+    await until(w, () => sees('รายงาน.txt'), 'the outer folder');
+
+    // Holding a folder chooses it instead, and then taps choose more.
+    await w.longPress(find.text('งาน'));
+    await w.pump(const Duration(milliseconds: 400));
+    await tap(w, find.text('รายงาน.txt'));
+    expect(sees(t('isChosen', [1, 1, '']).trim()), isTrue);
+    await w.binding.handlePopRoute();
+    await w.pump(const Duration(milliseconds: 400));
+    expect(find.widgetWithText(FilledButton, t('doCompress')), findsNothing);
+    await tap(w, find.text('รายงาน.txt'));
+    await tap(w, find.widgetWithText(FilledButton, t('doCompress')));
+    await until(w, () => sees(t('compressTitle')) && sees('รายงาน.txt'), 'the page');
+
+    // The next start shows them without a question.
+    await w.pumpWidget(const SizedBox());
+    await start(w, const Size(360, 760), fresh: false);
+    await until(w, () => sees('รายงาน.txt'), 'the files again');
+  });
+
+  testWidgets('the Android file list fits a small phone with large text', (w) async {
+    var allowed = false;
+    beAndroid(w, () => allowed);
+    for (var i = 0; i < 20; i++) {
+      make('${'รูปชื่อยาวมาก ' * 5}$i.jpg');
+    }
+    for (final lang in ['th', 'en']) {
+      for (final may in [false, true]) {
+        allowed = may;
+        await start(w, const Size(340, 600));
+        app.set(() => app.lang = lang);
+        w.platformDispatcher.textScaleFactorTestValue = 1.5;
+        addTearDown(w.platformDispatcher.clearAllTestValues);
+        await until(w, () => may ? sees('รูปชื่อ') : sees(t('browseAllow')), 'the page');
+        if (may) await tap(w, find.textContaining('รูปชื่อ').first);
+        await w.pumpWidget(const SizedBox());
+      }
+    }
+  });
+
   for (final (name, size) in [('a small phone', const Size(340, 600)), ('a tablet', const Size(800, 1000)), ('a desktop', const Size(1400, 800))]) {
     testWidgets('every page fits $name, also with large text', (w) async {
       final f = make('${'ไฟล์ชื่อยาวมาก ' * 5}.txt');

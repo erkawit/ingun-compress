@@ -10,18 +10,27 @@ import '../text.dart';
 import 'parts.dart';
 import 'table.dart';
 
-/// The folders of this computer: where the app starts when nothing was handed to it.
+/// The folders of this device: where the app starts when nothing was handed to it.
 class BrowsePage extends StatefulWidget {
-  const BrowsePage({super.key, required this.onCompress, required this.onExtract, required this.onShrink});
+  const BrowsePage({super.key, required this.onCompress, required this.onExtract, required this.onShrink, required this.onPick, this.active = true});
   final ValueChanged<List<String>> onCompress, onShrink;
   final ValueChanged<String> onExtract;
+
+  /// Chooses files through the system instead, when this app may not look at the folders.
+  final VoidCallback onPick;
+
+  /// Whether this page is the one in sight.
+  final bool active;
   @override
   State<BrowsePage> createState() => BrowsePageState();
 }
 
-class BrowsePageState extends State<BrowsePage> {
+class BrowsePageState extends State<BrowsePage> with WidgetsBindingObserver {
   final address = TextEditingController(), search = TextEditingController();
-  List<(String, String)> places = [];
+  List<(String, String)> spots = [];
+
+  /// Unknown until the system has answered.
+  bool? allowed;
   String? folder;
   List<Item> all = [], items = [];
   Set<String> chosen = {};
@@ -33,25 +42,47 @@ class BrowsePageState extends State<BrowsePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _start();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     address.dispose();
     search.dispose();
     super.dispose();
   }
 
   Future<void> _start() async {
-    final l = await tried(context, ask('places')) as List? ?? [];
+    final may = await tried(context, mayBrowse()) ?? false;
     if (!mounted) return;
-    setState(() => places = [for (final x in l) (x['kind'] as String, x['path'] as String)]);
-    String? of(String kind) => places.where((x) => x.$1 == kind).firstOrNull?.$2;
+    setState(() => allowed = may);
+    if (!may) return;
+    final l = await tried(context, places()) ?? [];
+    if (!mounted) return;
+    setState(() => spots = l);
+    String? of(String kind) => spots.where((x) => x.$1 == kind).firstOrNull?.$2;
     // A Mac asks for permission before showing Downloads, so it starts at home.
     final first = Platform.isMacOS ? of('home') : of('downloads') ?? of('home');
-    for (final x in [app.folder, first, of('home'), of('drive')].nonNulls) {
+    for (final x in [app.folder, first, of('home'), of('storage'), of('drive')].nonNulls) {
       if (await go(x, remember: false)) return;
+    }
+  }
+
+  /// Permission may have come or gone while another app was in front, and so may files.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (phone && state == AppLifecycleState.resumed) _again();
+  }
+
+  Future<void> _again() async {
+    final may = await mayBrowse();
+    if (!mounted) return;
+    if (may && folder != null && allowed == true) {
+      await refresh();
+    } else if (may != allowed || may && !busy) {
+      await _start();
     }
   }
 
@@ -102,9 +133,11 @@ class BrowsePageState extends State<BrowsePage> {
     if (folder != null) await go(folder!, remember: false);
   }
 
+  /// Whether nothing is above this folder, or nothing that a phone lets anyone see.
+  bool get top => folder == null || p.dirname(folder!) == folder || phone && spots.any((x) => const {'storage', 'card'}.contains(x.$1) && x.$2 == folder);
+
   void up() {
-    final f = folder;
-    if (f != null && p.dirname(f) != f) go(p.dirname(f));
+    if (!top) go(p.dirname(folder!));
   }
 
   void goBack() {
@@ -169,6 +202,7 @@ class BrowsePageState extends State<BrowsePage> {
                 : IconButton(onPressed: () => setState(() { search.clear(); _filter(); }), icon: const Icon(Icons.close, size: 18), tooltip: t('clear')),
           ),
         );
+        if (phone) return _phone(context, l, find);
         return Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -192,7 +226,7 @@ class BrowsePageState extends State<BrowsePage> {
             const SizedBox(height: 12),
             Row(children: [
               IconButton(onPressed: back.isEmpty ? null : goBack, icon: const Icon(Icons.arrow_back), tooltip: t('back')),
-              IconButton(onPressed: folder == null || p.dirname(folder!) == folder ? null : up, icon: const Icon(Icons.arrow_upward), tooltip: t('up')),
+              IconButton(onPressed: top ? null : up, icon: const Icon(Icons.arrow_upward), tooltip: t('up')),
               IconButton(onPressed: refresh, icon: const Icon(Icons.refresh), tooltip: t('refresh')),
               const SizedBox(width: 6),
               Expanded(
@@ -210,7 +244,7 @@ class BrowsePageState extends State<BrowsePage> {
                   onSelected: go,
                   tooltip: t('places'),
                   icon: const Icon(Icons.menu_open),
-                  itemBuilder: (_) => [for (final x in places) PopupMenuItem(value: x.$2, child: Text(_label(x)))],
+                  itemBuilder: (_) => [for (final x in spots) PopupMenuItem(value: x.$2, child: Text(_label(x)))],
                 ),
                 const SizedBox(width: 6),
                 Expanded(child: find),
@@ -228,7 +262,7 @@ class BrowsePageState extends State<BrowsePage> {
                     SizedBox(
                       width: 210,
                       child: ListView(padding: const EdgeInsets.all(8), children: [
-                        for (final x in places)
+                        for (final x in spots)
                           ListTile(
                             dense: true,
                             visualDensity: VisualDensity.compact,
@@ -266,6 +300,91 @@ class BrowsePageState extends State<BrowsePage> {
         );
       });
 
+  /// Leaves the room to the files: what can be done with them appears once some are chosen.
+  Widget _phone(BuildContext context, List<Item> l, Widget find) {
+    if (allowed == null) return const SizedBox();
+    if (allowed == false) {
+      return Page2(
+        title: t('files'),
+        sub: t('browseTitle'),
+        main: Panel(children: [
+          Hint(t('browseWhy'), icon: Icons.folder_open),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: () => tried(context, askToBrowse()), child: Text(t('browseAllow'))),
+          const SizedBox(height: 10),
+          OutlinedButton(onPressed: widget.onPick, child: Text(t('browsePick'))),
+        ]),
+      );
+    }
+    final cs = Theme.of(context).colorScheme;
+    final paths = [for (final x in l) x.id];
+    final spot = spots.where((x) => x.$2 == folder).firstOrNull;
+    return PopScope(
+      canPop: !widget.active || l.isEmpty && top,
+      onPopInvokedWithResult: (popped, _) {
+        if (popped) return;
+        l.isEmpty ? up() : setState(() => chosen = {});
+      },
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+          child: Row(children: [
+            IconButton(onPressed: top ? null : up, icon: const Icon(Icons.arrow_upward), tooltip: t('up')),
+            Expanded(
+              child: Text(folder == null ? '' : (spot == null ? p.basename(folder!) : _label(spot)),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            ),
+            IconButton(onPressed: refresh, icon: const Icon(Icons.refresh), tooltip: t('refresh')),
+            PopupMenuButton<String>(
+              onSelected: go,
+              tooltip: t('places'),
+              icon: const Icon(Icons.menu_open),
+              itemBuilder: (_) => [
+                for (final x in spots)
+                  PopupMenuItem(value: x.$2, child: Row(children: [Icon(_icons[x.$1], size: 21), const SizedBox(width: 12), Flexible(child: Text(_label(x)))])),
+              ],
+            ),
+          ]),
+        ),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: find),
+        if (error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Hint(error!, icon: Icons.error_outline, warn: true)),
+        const SizedBox(height: 8),
+        Expanded(
+          child: ItemTable(
+            items: items,
+            place: folder,
+            chosen: chosen,
+            onChosen: (s) => setState(() => chosen = s),
+            opens: (x) => archiveExt.contains(extOf(x.name)),
+            onOpen: open,
+            onUp: up,
+            empty: busy ? t('loading') : t(search.text.isEmpty ? 'emptyFolder' : 'nothingFound'),
+          ),
+        ),
+        if (l.isNotEmpty)
+          Material(
+            color: cs.surfaceContainerLow,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(_status(l), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: cs.onSurfaceVariant)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 10, runSpacing: 8, children: [
+                  FilledButton.icon(onPressed: () => widget.onCompress(paths), icon: const Icon(Icons.compress, size: 20), label: Text(t('doCompress'))),
+                  if (_archive(l))
+                    OutlinedButton.icon(
+                        onPressed: () => widget.onExtract(l.single.id), icon: const Icon(Icons.unarchive_outlined, size: 20), label: Text(t('extract'))),
+                  if (_pictures(l))
+                    OutlinedButton.icon(
+                        onPressed: () => widget.onShrink(paths), icon: const Icon(Icons.photo_size_select_large, size: 20), label: Text(t('pictures'))),
+                ]),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+
   static const _icons = {
     'home': Icons.home_outlined,
     'desktop': Icons.desktop_windows_outlined,
@@ -273,6 +392,9 @@ class BrowsePageState extends State<BrowsePage> {
     'documents': Icons.description_outlined,
     'pictures': Icons.image_outlined,
     'drive': Icons.storage_outlined,
+    'camera': Icons.photo_camera_outlined,
+    'storage': Icons.smartphone,
+    'card': Icons.sd_card_outlined,
   };
 
   String _label((String, String) x) => switch (x.$1) {

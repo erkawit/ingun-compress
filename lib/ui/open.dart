@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -191,7 +193,7 @@ class OpenPageState extends State<OpenPage> {
               ),
             const Divider(),
             // Inside a page that scrolls, the table keeps a height of its own.
-            if (box.hasBoundedHeight) Expanded(child: table) else SizedBox(height: (items.length + 1) * 40.0 + 1 > 420 ? 420 : (items.length + 1) * 40.0 + 1, child: table),
+            if (box.hasBoundedHeight) Expanded(child: table) else SizedBox(height: min(420, headHeight + 1 + items.length * rowHeight(context)), child: table),
           ]),
         );
       }),
