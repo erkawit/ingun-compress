@@ -1,11 +1,52 @@
 #include "flutter_window.h"
 
 #include <flutter/standard_method_codec.h>
+#include <shellapi.h>
+#include <shobjidl.h>
 
 #include <optional>
 #include <string>
 
 #include "flutter/generated_plugin_registrant.h"
+
+namespace {
+
+// Where the installer registered the app, or null for a portable copy.
+const wchar_t* SettingsPage() {
+  const wchar_t* key = L"Software\\RegisteredApplications";
+  const wchar_t* name = L"IngUn Compress";
+  if (RegGetValueW(HKEY_CURRENT_USER, key, name, RRF_RT_REG_SZ, nullptr,
+                   nullptr, nullptr) == ERROR_SUCCESS) {
+    return L"ms-settings:defaultapps?registeredAppUser=IngUn%20Compress";
+  }
+  if (RegGetValueW(HKEY_LOCAL_MACHINE, key, name, RRF_RT_REG_SZ, nullptr,
+                   nullptr, nullptr) == ERROR_SUCCESS) {
+    return L"ms-settings:defaultapps?registeredAppMachine=IngUn%20Compress";
+  }
+  return nullptr;
+}
+
+// Whether this app, another one, or none opens files with this ending.
+std::string Opener(const std::string& type) {
+  std::string answer = "none";
+  IApplicationAssociationRegistration* all = nullptr;
+  if (FAILED(CoCreateInstance(CLSID_ApplicationAssociationRegistration, nullptr,
+                              CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&all)))) {
+    return answer;
+  }
+  const std::wstring ending = L"." + std::wstring(type.begin(), type.end());
+  wchar_t* id = nullptr;
+  if (SUCCEEDED(all->QueryCurrentDefault(ending.c_str(), AT_FILEEXTENSION,
+                                         AL_EFFECTIVE, &id)) &&
+      id) {
+    answer = wcscmp(id, L"IngUnCompress.File") == 0 ? "us" : "other";
+    CoTaskMemFree(id);
+  }
+  all->Release();
+  return answer;
+}
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -34,6 +75,28 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), "ingun/system",
       &flutter::StandardMethodCodec::GetInstance());
   channel_->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() == "defaults" ||
+        call.method_name() == "setDefaults") {
+      const wchar_t* page = SettingsPage();
+      const auto* types =
+          std::get_if<flutter::EncodableList>(call.arguments());
+      if (!page || !types) {
+        return result->NotImplemented();
+      }
+      if (call.method_name() == "setDefaults") {
+        // Windows lets only the person change this, on its own page.
+        const auto code = reinterpret_cast<INT_PTR>(ShellExecuteW(
+            GetHandle(), L"open", page, nullptr, nullptr, SW_SHOWNORMAL));
+        return code > 32 ? result->Success() : result->Error("io");
+      }
+      flutter::EncodableMap answer;
+      for (const auto& type : *types) {
+        const auto& name = std::get<std::string>(type);
+        answer[flutter::EncodableValue(name)] =
+            flutter::EncodableValue(Opener(name));
+      }
+      return result->Success(flutter::EncodableValue(answer));
+    }
     const auto* theme = std::get_if<std::string>(call.arguments());
     if (call.method_name() != "theme" || !theme) {
       return result->NotImplemented();

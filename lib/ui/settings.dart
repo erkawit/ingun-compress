@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../files.dart';
 import '../state.dart';
 import '../text.dart';
+import '../update.dart';
 import 'parts.dart';
-
-const version = '1.1.0';
+import 'update.dart';
 
 class SettingsPage extends StatelessWidget {
   // Not const: a page that never changes would keep its old language and choices.
@@ -30,7 +30,11 @@ class SettingsPage extends StatelessWidget {
             },
           ),
         ]),
-        side: Panel(children: [
+        side: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (Updater.offered) UpdatePanel(),
+          DefaultsPanel(),
+          const SizedBox(height: 16),
+          Panel(children: [
           Label(t('about')),
           Hint(t('offline'), icon: Icons.cloud_off_outlined),
           const SizedBox(height: 12),
@@ -42,6 +46,7 @@ class SettingsPage extends StatelessWidget {
               child: Text(t('licenses')),
             ),
           ),
+          ]),
         ]),
       );
 }

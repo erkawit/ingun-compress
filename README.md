@@ -4,7 +4,7 @@
 
 แอพบีบอัดไฟล์ทุกนามสกุล ลดขนาดรูปภาพ และล็อกไฟล์ให้ส่งทางอีเมลได้อย่างปลอดภัย สำหรับ Windows, Mac และ Android พร้อมโปรเจกต์สำหรับ iOS
 
-Compresses any file, makes pictures smaller, and locks files so they are safe to email. For Windows 10/11, macOS 12+ and Android 7+, with an iOS 15+ project. One Flutter interface over a Rust core. Everything runs on the device; the app never goes online.
+Compresses any file, makes pictures smaller, and locks files so they are safe to email. For Windows 10/11, macOS 12+ and Android 7+, with an iOS 15+ project. One Flutter interface over a Rust core. Everything runs on the device; the app goes online only to look for and download new versions of itself.
 
 ดาวน์โหลดและคู่มือ / Downloads and guide: https://ingun-compress.vercel.app/
 
@@ -34,6 +34,20 @@ What it does not hide: the name of the `.ingun` file, its rough size, and the em
 
 The key-locked format can be opened without this app: `age -d -i key.txt file.ingun | zstd -d | tar x`, given the age identity.
 
+## Updates
+
+Once a day, when it opens, the app reads `update.json` from the latest GitHub release and offers a newer version. This can be turned off under Settings. The list is signed with the same key as the APK, and the app installs nothing unless that signature (`core/release.pub`) and the file's SHA-256 are right.
+
+| | |
+| --- | --- |
+| Windows | Runs the installer silently and opens again. A portable copy leads to the website instead |
+| macOS | Replaces the app and opens again, or opens the disk image where it may not change Applications |
+| Android | Hands the APK to the system, which may ask to confirm |
+
+## Main app for archives
+
+Settings shows which archive types open with this app. macOS lets the app change that, after asking on newer versions. Windows and Android let only the person choose, so the button leads to the system's own page.
+
 ## Build
 
 Needs Flutter 3.50 and Rust through rustup. Flutter builds `core/` by itself (`hook/build.dart`).
@@ -57,7 +71,7 @@ flutter build ios --release         # needs an Apple Developer team in Xcode
 
 The website and the files it offers are in the branch `website`, which Vercel serves. They are kept out of this branch because the installers are large.
 
-Publishing a release on GitHub, tagged like `v1.0.0`, builds, tests and attaches the installers. The APK is signed with the key in the Actions secret `INGUN_SIGNING_KEY`; its public certificate is `android/signing/cert.pem`.
+Publishing a release on GitHub, tagged like `v1.0.0`, builds, tests and attaches the installers and the signed `update.json`. The tag must match the version in `pubspec.yaml`, which is also in `lib/update.dart`, `core/Cargo.toml` and `installer/ingun.iss`. The APK is signed with the key in the Actions secret `INGUN_SIGNING_KEY`; its public certificate is `android/signing/cert.pem`.
 
 ### iOS
 
