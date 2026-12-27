@@ -41,7 +41,10 @@ $types = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$caps\FileAssociati
 foreach ($x in '.zip', '.7z', '.rar', '.zst') { if ($types.GetValue($x) -ne 'IngUnCompress.File') { throw "Windows is not told about $x" } }
 # An update installs over the running app without questions, and opens it again.
 $p = Start-Process $exe -PassThru; Start-Sleep 8
-Start-Process dist\IngUn-Compress-Setup.exe '/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /UPDATE=1' -Wait; Start-Sleep 10
+# Not -Wait: that would also wait for the app the installer opens.
+$s = Start-Process dist\IngUn-Compress-Setup.exe '/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /UPDATE=1' -PassThru
+if (-not $s.WaitForExit(180000)) { Shot 'error-update'; throw 'The update did not finish' }
+Start-Sleep 10
 $n = @(Get-Process IngUnCompress -ErrorAction SilentlyContinue)
 if ($n.Count -ne 1 -or $n[0].Id -eq $p.Id) { throw 'The update did not open the app again' }
 [Ui]::Click(48, 551); Start-Sleep 3; Shot '8-settings'

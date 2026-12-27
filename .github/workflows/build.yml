@@ -57,6 +57,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Inno Setup failed' }
           Compress-Archive build\windows\x64\runner\Release\* dist\IngUn-Compress-Portable.zip
       - name: Install it, use it, remove it
+        timeout-minutes: 15
         shell: pwsh
         run: tool\ci\windows_smoke.ps1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
