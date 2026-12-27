@@ -69,11 +69,11 @@ en: { t: "Install the app", s: "No account, and it works without the internet", 
 { id: "screen", g: "start", mood: "look",
 th: { t: "ทัวร์หน้าจอ", s: "รู้จักแต่ละหน้าในหนึ่งนาที", b: `
 <h2>เมนูหลัก</h2><p>เมนูอยู่<span data-p="windows mac">ทางซ้าย</span><span data-p="android">ด้านล่าง</span>ของจอ</p><ul>
-<li data-p="windows mac">{{ไฟล์}} ดูโฟลเดอร์ในเครื่อง เลือกไฟล์จากตรงนี้ได้เลย</li><li>{{บีบอัด}} รวมไฟล์ ย่อขนาด และล็อก</li><li>{{เปิดไฟล์}} ดูข้างในไฟล์บีบอัดแล้วแตกออกมา</li><li>{{ลดขนาดรูป}} ทำให้รูปเล็กลงทีละหลายรูป</li><li>{{กุญแจ}} กุญแจของคุณและรายชื่อผู้รับ</li><li>{{ตั้งค่า}} ภาษาและหน้าตาของแอพ</li></ul>
+<li data-p="windows mac">{{ไฟล์}} ดูโฟลเดอร์ในเครื่อง เลือกไฟล์จากตรงนี้ได้เลย</li><li>{{บีบอัด}} รวมไฟล์ ย่อขนาด และล็อก</li><li>{{เปิดไฟล์}} ดูข้างในไฟล์บีบอัดแล้วแตกออกมา</li><li>{{ลดขนาดรูป}} ทำให้รูปเล็กลงทีละหลายรูป</li><li>{{กุญแจ}} กุญแจของคุณและรายชื่อผู้รับ</li><li>{{ตั้งค่า}} อัปเดต แอพหลักสำหรับเปิดไฟล์บีบอัด ภาษา และหน้าตาของแอพ</li></ul>
 <h2>อะไรอยู่ตรงไหน</h2><div data-demo="tour"></div>` },
 en: { t: "Tour of the screen", s: "What each page is for, in a minute", b: `
 <h2>The main menu</h2><p>The menu is <span data-p="windows mac">on the left</span><span data-p="android">at the bottom</span> of the screen.</p><ul>
-<li data-p="windows mac">{{Files}} shows the folders on your device. You can pick files right there.</li><li>{{Compress}} bundles files, makes them smaller and locks them.</li><li>{{Open}} looks inside an archive and extracts it.</li><li>{{Pictures}} makes many pictures smaller at once.</li><li>{{Keys}} holds your key and your list of people.</li><li>{{Settings}} has the language and the look of the app.</li></ul>
+<li data-p="windows mac">{{Files}} shows the folders on your device. You can pick files right there.</li><li>{{Compress}} bundles files, makes them smaller and locks them.</li><li>{{Open}} looks inside an archive and extracts it.</li><li>{{Pictures}} makes many pictures smaller at once.</li><li>{{Keys}} holds your key and your list of people.</li><li>{{Settings}} has updates, the main app for archives, the language and the look of the app.</li></ul>
 <h2>What is where</h2><div data-demo="tour"></div>` } },
 
 { id: "folders", g: "daily", mood: "open",
@@ -197,16 +197,18 @@ en: { t: "Send by email", s: "Attach files with peace of mind, if you lock them 
 <h2>If your email refuses the file</h2><p>Some services block locked files because they cannot scan them for viruses. Put the .ingun file in online storage and send the link instead. It stays locked just the same.</p>` } },
 
 { id: "settings", g: "help", mood: "open",
-th: { t: "ตั้งค่า", s: "ภาษาและหน้าตาของแอพ", b: `
+th: { t: "ตั้งค่าและอัปเดต", s: "รุ่นใหม่ แอพหลัก ภาษา และหน้าตาของแอพ", b: `
+<h2>อัปเดตแอพ</h2><p>แอพตรวจหารุ่นใหม่วันละครั้งเมื่อเปิด ถ้ามี จะเห็นแถบด้านบน กด {{อัปเดต}} ได้เลย หรือกด {{ตรวจหารุ่นใหม่}} ในหน้า {{ตั้งค่า}} ถ้าไม่อยากให้ตรวจเอง ให้ปิด {{ตรวจหารุ่นใหม่อัตโนมัติ}}</p><p data-p="windows">แอพจะปิดแล้วเปิดรุ่นใหม่ให้เอง ส่วนรุ่นพกพาต้องโหลดใหม่จากเว็บ</p><p data-p="mac">แอพจะปิดแล้วเปิดรุ่นใหม่ให้เอง ถ้า Mac ไม่ให้แก้แอพ จะเปิดตัวติดตั้งขึ้นมา ให้ลากแอพใส่ Applications เหมือนครั้งแรก</p><p data-p="android">Android อาจให้ยืนยันการติดตั้ง ติดตั้งเสร็จแล้วให้เปิดแอพอีกครั้ง</p><p>รุ่น 1.1.0 ยังอัปเดตเองไม่ได้ ให้โหลดรุ่นใหม่จาก<a href="index.html#download">หน้าดาวน์โหลด</a>มาติดตั้งทับหนึ่งครั้ง</p>
+<h2>ตั้งเป็นแอพหลักสำหรับเปิดไฟล์บีบอัด</h2><p data-p="windows">ในหน้า {{ตั้งค่า}} กด {{ตั้งเป็นแอพหลัก}} Windows จะเปิดหน้าตั้งค่าของระบบ ให้เลือก IngUn Compress แล้วเปลี่ยนนามสกุลที่ต้องการ เช่น .zip หรือ .rar รุ่นพกพาไม่มีส่วนนี้</p><p data-p="mac">ในหน้า {{ตั้งค่า}} กด {{ตั้งเป็นแอพหลัก}} macOS รุ่นใหม่อาจให้ยืนยันทีละนามสกุล</p><p data-p="android">ในหน้า {{ตั้งค่า}} แตะ {{ตั้งเป็นแอพหลัก}} ข้างนามสกุลที่ต้องการ เลือก IngUn Compress แล้วแตะ {{ทุกครั้ง}} ถ้ามีแอพอื่นเป็นแอพหลักอยู่ ให้แตะ {{ล้างค่าแอพเดิม}} แล้วล้างค่าเริ่มต้นของแอพนั้นก่อน</p>
 <h2>เปลี่ยนภาษา</h2><p>เปิด {{ตั้งค่า}} แล้วเลือก {{ภาษา}} ไทยหรืออังกฤษ</p>
 <h2>โทนมืดและสว่าง</h2><p>ที่ {{หน้าตา}} เลือก {{ตามระบบ}} {{สว่าง}} หรือ {{มืด}}</p>
-<figure class="pic" data-shot="settings" data-alt="หน้าตั้งค่า"></figure>
-<h2>ข้อมูลของคุณ</h2><p>แอพทำงานในเครื่องทั้งหมด ไม่ส่งไฟล์ รหัสผ่าน หรือกุญแจออกไปไหน กุญแจที่ปลดล็อกไว้จะล็อกเองเมื่อไม่ใช้ 15 นาที</p>` },
-en: { t: "Settings", s: "The language and look of the app", b: `
+<h2>ข้อมูลของคุณ</h2><p>แอพทำงานในเครื่องทั้งหมด ไม่ส่งไฟล์ รหัสผ่าน หรือกุญแจออกไปไหน ใช้อินเทอร์เน็ตเฉพาะตอนตรวจและโหลดรุ่นใหม่ กุญแจที่ปลดล็อกไว้จะล็อกเองเมื่อไม่ใช้ 15 นาที</p>` },
+en: { t: "Settings and updates", s: "New versions, the main app for archives, language and look", b: `
+<h2>Update the app</h2><p>The app looks for a new version once a day when it opens. If there is one, a bar at the top says so: press {{Update}}. You can also press {{Check for updates}} in {{Settings}}, or turn off {{Look for new versions automatically}}.</p><p data-p="windows">The app closes and opens again in the new version. The portable version has to be downloaded again from this site.</p><p data-p="mac">The app closes and opens again in the new version. If your Mac does not allow that, the installer opens: drag the app to Applications as you did the first time.</p><p data-p="android">Android may ask you to confirm. Open the app again afterwards.</p><p>Version 1.1.0 cannot update itself. Get the new one from the <a href="index.html#download">download page</a> and install it over the old one, once.</p>
+<h2>Make it the main app for archives</h2><p data-p="windows">In {{Settings}}, press {{Make this the main app}}. Windows opens its own settings: choose IngUn Compress there and change the types you want, such as .zip or .rar. The portable version does not have this.</p><p data-p="mac">In {{Settings}}, press {{Make this the main app}}. Newer versions of macOS may ask you to confirm each type.</p><p data-p="android">In {{Settings}}, tap {{Make this the main app}} beside a type, choose IngUn Compress, then tap {{Always}}. If another app is the main one, tap {{Clear the other app}} and clear its defaults first.</p>
 <h2>Change the language</h2><p>Open {{Settings}} and choose Thai or English under {{Language}}.</p>
 <h2>Dark and light</h2><p>Under {{Appearance}}, choose {{System}}, {{Light}} or {{Dark}}.</p>
-<figure class="pic" data-shot="settings" data-alt="The Settings page, in Thai"></figure>
-<h2>Your data</h2><p>Everything happens on your device. No file, password or key is sent anywhere. An unlocked key locks itself after 15 minutes without use.</p>` } },
+<h2>Your data</h2><p>Everything happens on your device. No file, password or key is sent anywhere. The internet is used only to look for and download new versions. An unlocked key locks itself after 15 minutes without use.</p>` } },
 
 { id: "help", g: "help", mood: "look",
 th: { t: "แก้ปัญหา", s: "เจอข้อความนี้ ทำอย่างไรต่อ", b: `
