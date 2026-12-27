@@ -49,6 +49,7 @@ tap 'แตกไฟล์'; sleep 6; shot 9-open
 adb shell ls -R "'$D/IngUn Compress'" | tee shots/list.txt
 grep -q hello.txt shots/list.txt
 tap 'กุญแจ'; shot 10-keys
+tap --last 'ตั้งค่า'; shot 12-settings; adb shell input swipe 540 1700 540 400 300; shot 13-settings-end
 adb shell cmd uimode night yes; tap 'ลดขนาดรูป'; shot 11-dark 3
 adb logcat -d -s flutter:V AndroidRuntime:E > shots/log.txt
 ! grep -E "FATAL|Unhandled Exception|EXCEPTION CAUGHT" shots/log.txt
