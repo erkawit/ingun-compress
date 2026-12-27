@@ -1,0 +1,4 @@
+a76c3e2fca521fee259d91dee81fae0449b53b20298e6bcb4de1f95874ee9dee  IngUn-Compress-Windows.zip
+95f0f56fefd48f8c8854fdb463ef54c8e7568dc8f06f4571ffb5f7da4ba09283  IngUn-Compress-Portable.zip
+8e78a792c168622bac34380a6cce404a54589d93421e4a7c0553d65feb5333ec  IngUn-Compress-Mac.zip
+39a7e9de93225b5ca0f5a59f701cb54499705264c4f7f2de4b524e0c0cd873dd  IngUn-Compress.apk

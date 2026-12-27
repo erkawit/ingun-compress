@@ -3,7 +3,7 @@ window.EN = {
   skip:"Skip to content", n1:"Try it", n2:"File types", n3:"Encryption", n4:"Email", n5:"Download", n6:"User guide", top:"Back to top", home:"Home",
   h1:"Zip files down to size, then lock them tight",
   sub:"IngUn Compress is a file compression app for Windows, Mac and Android. It takes any file type, images included, and locks files with a password or so that only you and the recipient can open them.",
-  dev:"Version 1.1.0 is built. Downloads are being prepared.",
+  dev:"Version 1.2.0 is built. Downloads are being prepared.",
   cap:"The real app on a computer and on Android, with sample files. Shown in Thai; the app also has English.",
   t1:"Shrink a picture right here", t2:"Move the quality slider and watch the file size change, or choose a file of your own. Images are re-encoded; other files are compressed without losing any data.", t3:"This sample runs in your browser and your file is not sent anywhere. Results in the app itself may differ.",
   t4:"Image quality", t5:"Choose your file", t6:"Before", t7:"After",
