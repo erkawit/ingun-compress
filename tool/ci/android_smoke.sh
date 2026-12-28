@@ -68,6 +68,8 @@ opens; shot 9-system
 python3 tool/ci/tap.py BoxB || { tap Download; tap BoxB; }
 tap 'USE THIS FOLDER'; shot 9-system-asks; python3 tool/ci/tap.py --last ALLOW || tap --last Allow; sleep 2; takes BoxB
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow; adb shell am force-stop $P
+# The system's list opens where it was last, and what follows expects Downloads.
+for x in com.google.android.documentsui com.android.documentsui; do adb shell pm clear $x || true; done
 adb shell am start -W -n $P/.MainActivity; sleep 6
 tap 'กุญแจ'; shot 10-keys
 tap --last 'ตั้งค่า'; shot 12-settings; adb shell input swipe 540 1700 540 400 300; shot 13-settings-end
