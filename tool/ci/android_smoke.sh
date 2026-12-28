@@ -66,6 +66,9 @@ tap 'แตกไฟล์'; sleep 6; shot 9-explorer-button
 tap 'เปิดใน IngUn Explorer'; shot 9-explorer 10
 adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep com.ingun.explorer
 tap --see hello.txt
+# The system's picker shows recent files first, and android_tour.sh needs room for its own there.
+adb shell ls -R "'$D/IngUn Compress'"
+adb shell "rm -r '$D/IngUn Compress/locked'*"
 adb shell am start -n $P/.MainActivity; sleep 3
 tap 'กุญแจ'; shot 10-keys
 tap --last 'ตั้งค่า'; shot 12-settings; adb shell input swipe 540 1700 540 400 300; shot 13-settings-end
