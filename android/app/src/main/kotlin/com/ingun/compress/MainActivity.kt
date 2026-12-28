@@ -68,7 +68,10 @@ class MainActivity : FlutterActivity() {
                     "pick" -> pick(call.argument<Boolean>("many")!!, call.argument<Boolean>("pictures")!!, result)
                     "mayWrite" -> result.success(mayWrite())
                     "pickTree" -> choose(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), TREE, result)
-                    "announce" -> run { announce(File(call.arguments as String)) }
+                    "announce" -> run {
+                        announce(File(call.arguments as String))
+                        null // Flutter cannot carry Kotlin's Unit, and the app would close.
+                    }
                     "publish" -> {
                         val from = File(call.argument<String>("path")!!)
                         val to = call.argument<String>("to")

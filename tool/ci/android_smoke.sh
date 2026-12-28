@@ -57,7 +57,7 @@ adb shell ls -R "'$D/IngUn Compress'" | tee shots/list.txt
 grep -q hello.txt shots/list.txt
 # The same into a folder of choice, first by the app's own list and then, without access to all files, by the system's.
 opens() { tap 'เลือกไฟล์'; sleep 3; tap locked.ingun; sleep 4; adb shell input swipe 540 1700 540 900 300; tap 'เลือกโฟลเดอร์'; sleep 3; }
-takes() { shot "9-$1-chosen"; tap --see "$1"; tap --field; typed open-sesame; tap 'แตกไฟล์'; sleep 6; shot "9-$1-done"; adb shell ls -R "$D/$1" | grep hello.txt; }
+takes() { shot "9-$1-chosen"; tap --see "$1"; tap --field; typed open-sesame; tap 'แตกไฟล์'; sleep 6; shot "9-$1-done"; tap --see 'เสร็จแล้ว'; adb shell ls -R "$D/$1" | grep hello.txt; }
 adb shell mkdir -p $D/BoxA $D/BoxB
 adb shell input swipe 540 1700 540 500 300; tap 'ทำรายการใหม่'
 opens; shot 9-folders; tap BoxA; tap 'ใช้โฟลเดอร์นี้'; takes BoxA
