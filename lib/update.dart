@@ -15,7 +15,7 @@ import 'linux.dart';
 import 'state.dart';
 
 /// The same as in pubspec.yaml; a test compares them.
-const version = '1.2.0';
+const version = '1.3.0';
 const website = 'https://ingun-compress.vercel.app/#download';
 
 enum UpdateState { idle, checking, latest, available, downloading, installing }
