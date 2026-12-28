@@ -115,7 +115,7 @@ class OpenPageState extends State<OpenPage> {
         'password': lock == 'password' ? pass.text : null,
         'only': chosen.toList(),
       });
-      await publish(r['path'] as String);
+      r['place'] = await publish(r['path'] as String);
       pass.clear();
       if (mounted) setState(() => opened = r as Map<String, dynamic>);
     } catch (e) {
@@ -261,7 +261,7 @@ class OpenPageState extends State<OpenPage> {
       ],
       Hint(savedWhere(o['path']), icon: Icons.folder_outlined),
       if (skipped.isNotEmpty) Hint(t('skipped', [skipped.length, skipped.take(5).join(', ')]), icon: Icons.info_outline),
-      ResultButtons(paths: [o['path']], onAgain: reset, shareable: false),
+      ResultButtons(paths: [o['path']], place: o['place'], onAgain: reset, shareable: false),
     ]);
   }
 }

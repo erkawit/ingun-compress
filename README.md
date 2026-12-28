@@ -49,6 +49,10 @@ Once a day, when it opens, the app reads `update.json` from the latest GitHub re
 
 Settings shows which archive types open with this app. macOS lets the app change that, after asking on newer versions, and Linux at once. Windows and Android let only the person choose, so the button leads to the system's own page.
 
+## IngUn Explorer
+
+Where [IngUn Explorer](https://github.com/erkawit/ingun-explorer) is installed, on Windows, macOS and Android, results and the files in the app's own list open there. Elsewhere the system's file manager shows them.
+
 ## Linux
 
 For 64-bit Intel/AMD and ARM computers. Flutter has no 32-bit Linux.

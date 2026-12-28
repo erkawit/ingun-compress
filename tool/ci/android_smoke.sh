@@ -55,6 +55,18 @@ typed open-sesame
 tap 'แตกไฟล์'; sleep 6; shot 9-open
 adb shell ls -R "'$D/IngUn Compress'" | tee shots/list.txt
 grep -q hello.txt shots/list.txt
+# With IngUn Explorer beside it, the next result opens there.
+curl -sSfL --retry 3 -o explorer.apk https://github.com/erkawit/ingun-explorer/releases/latest/download/IngUn-Explorer.apk
+adb install explorer.apk
+adb shell appops set com.ingun.explorer MANAGE_EXTERNAL_STORAGE allow
+adb shell pm grant com.ingun.explorer android.permission.POST_NOTIFICATIONS || true
+tap 'ทำรายการใหม่'; tap 'เลือกไฟล์'; sleep 4; tap locked.ingun; sleep 4
+tap --field; typed open-sesame
+tap 'แตกไฟล์'; sleep 6; shot 9-explorer-button
+tap 'เปิดใน IngUn Explorer'; shot 9-explorer 10
+adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep com.ingun.explorer
+tap --see hello.txt
+adb shell am start -n $P/.MainActivity; sleep 3
 tap 'กุญแจ'; shot 10-keys
 tap --last 'ตั้งค่า'; shot 12-settings; adb shell input swipe 540 1700 540 400 300; shot 13-settings-end
 adb shell cmd uimode night yes; tap 'ลดขนาดรูป'; shot 11-dark 3
