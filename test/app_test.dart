@@ -301,6 +301,8 @@ void main() {
     expect(sees(t('showInExplorer')), isFalse);
   });
 
+  final published = <Map<String, String?>>[];
+
   /// Answers for Android: [allowed] says whether the files may be listed.
   void beAndroid(WidgetTester w, bool Function() allowed, {VoidCallback? onAsk}) {
     android = true;
@@ -308,7 +310,10 @@ void main() {
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     m.setMockMethodCallHandler(c, (call) async => switch (call.method) {
           'opened' => <String>[],
-          'mayBrowse' => allowed(),
+          'hasExplorer' => true,
+          'mayBrowse' || 'mayWrite' => allowed(),
+          'pickTree' => ['content://cards/tree/box', 'กล่อง'],
+          'publish' => published.add((call.arguments as Map).cast()),
           'askToBrowse' => onAsk?.call(),
           'places' => [
               {'kind': 'storage', 'path': dir.path},
@@ -361,6 +366,79 @@ void main() {
     await w.pumpWidget(const SizedBox());
     await start(w, const Size(360, 760), fresh: false);
     await until(w, () => sees('รายงาน.txt'), 'the files again');
+  });
+
+  testWidgets('Android takes files out into a folder of choice', (w) async {
+    var allowed = true;
+    beAndroid(w, () => allowed);
+    published.clear();
+    final f = make('ใน.txt');
+    final zip = p.join(dir.path, 'ชุด.zip');
+    await w.runAsync(() => Job().run('pack', {'inputs': [f.path], 'output': zip, 'format': 'zip', 'level': 'fast', 'lock': 'none'}));
+    Directory(p.join(dir.path, 'งาน')).createSync();
+    for (final scale in [1.0, 1.5]) {
+      await w.pumpWidget(const SizedBox());
+      await start(w, const Size(420, 600), files: [zip]);
+      w.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(w.platformDispatcher.clearAllTestValues);
+      await until(w, () => sees(t('extractAll')), 'the archive');
+      expect(sees('Download/IngUn Compress'), isTrue);
+      await tap(w, find.text(t('chooseFolder')));
+      await until(w, () => find.widgetWithText(ListTile, 'งาน').evaluate().isNotEmpty, 'the folders beside the archive');
+      expect(find.widgetWithText(ListTile, 'ใน.txt'), findsNothing);
+      await tap(w, find.widgetWithText(ListTile, 'งาน'));
+      await until(w, () => sees(scale == 1 ? t('noFolders') : 'ใหม่'), 'the inner folder');
+      await tap(w, find.byIcon(Icons.create_new_folder_outlined));
+      await w.enterText(find.widgetWithText(TextField, t('folderName')), 'ใหม่');
+      await tap(w, find.text(t('create')));
+      await until(w, () => sees(p.join('งาน', 'ใหม่')), 'the new folder');
+      await tap(w, find.text(t('useFolder')));
+      await until(w, () => sees(t('extractAll')), 'the page');
+      await tap(w, find.text(t('extractAll')));
+      await until(w, () => sees(t('done')), 'the file');
+      expect(sees(t('savedIn', [p.join(dir.path, 'งาน', 'ใหม่')])), isTrue);
+      await until(w, () => sees(t('showInExplorer')), 'the way there');
+    }
+    expect(File(p.join(dir.path, 'งาน', 'ใหม่', 'ใน.txt')).readAsStringSync(), f.readAsStringSync());
+    expect(published, isEmpty);
+  });
+
+  testWidgets('Android asks the system for a folder without access to all files', (w) async {
+    beAndroid(w, () => false);
+    published.clear();
+    final f = make('ใน.txt');
+    final zip = p.join(dir.path, 'ชุด.zip');
+    await w.runAsync(() => Job().run('pack', {'inputs': [f.path], 'output': zip, 'format': 'zip', 'level': 'fast', 'lock': 'none'}));
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    m.setMockMethodCallHandler(paths, (_) async => dir.path);
+    addTearDown(() => m.setMockMethodCallHandler(paths, null));
+    await start(w, const Size(420, 800), files: [zip]);
+    await until(w, () => sees(t('extractAll')), 'the archive');
+    await tap(w, find.text(t('chooseFolder')));
+    await until(w, () => sees('กล่อง'), 'the folder');
+    await tap(w, find.text(t('extractAll')));
+    await until(w, () => sees(t('done')), 'the file');
+    expect(published.single['to'], 'content://cards/tree/box');
+    expect(sees(t('savedIn', ['กล่อง'])), isTrue);
+    // Only the private copy has a path, and nobody should be led there.
+    await w.pump(const Duration(milliseconds: 400));
+    expect(sees(t('showInExplorer')), isFalse);
+  });
+
+  testWidgets('a computer takes files out into a folder of choice', (w) async {
+    final f = make('ใน.txt');
+    final zip = p.join(dir.path, 'ชุด.zip');
+    await w.runAsync(() => Job().run('pack', {'inputs': [f.path], 'output': zip, 'format': 'zip', 'level': 'fast', 'lock': 'none'}));
+    await start(w, const Size(1100, 800), files: [zip]);
+    await until(w, () => sees(t('extractAll')), 'the archive');
+    expect(find.widgetWithText(OutlinedButton, t('chooseFolder')), findsOneWidget);
+    // The system's own window answers with this.
+    w.widget<SaveTo>(find.byType(SaveTo)).onChanged(p.join(dir.path, 'ที่อื่น'));
+    await w.pump();
+    await tap(w, find.text(t('extractAll')));
+    await until(w, () => sees(t('done')), 'the file');
+    expect(File(p.join(dir.path, 'ที่อื่น', 'ใน.txt')).existsSync(), isTrue);
   });
 
   testWidgets('the Android file list fits a small phone with large text', (w) async {

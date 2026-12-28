@@ -4,7 +4,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// Turns a name from an archive into a relative path that cannot leave its
-/// folder. `None` when the name tries to.
+/// folder. `None` when the name tries to. With `windows`, also changes what
+/// Windows does not accept. Memory cards in Android do not accept most of it either.
 pub fn safe_relative(name: &str, windows: bool) -> Option<PathBuf> {
     let mut out = PathBuf::new();
     for part in name.split(['/', '\\']) {
@@ -120,7 +121,11 @@ impl DraftDir {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(&p, fs::Permissions::from_mode(0o700))?;
+            let set = fs::set_permissions(&p, fs::Permissions::from_mode(0o700));
+            // Shared storage in Android has no permissions to set, and some versions say so.
+            if !cfg!(target_os = "android") {
+                set?;
+            }
         }
         Ok(DraftDir(p))
     }

@@ -344,27 +344,28 @@ class Working extends StatelessWidget {
       );
 }
 
-/// Where the result goes. Phones have one fixed place.
+/// Where the result goes. Phones have one fixed place, unless the page brings its own way to [choose].
 class SaveTo extends StatelessWidget {
-  const SaveTo({super.key, required this.folder, required this.onChanged});
+  const SaveTo({super.key, required this.folder, required this.onChanged, this.choose});
   final String? folder;
+  final VoidCallback? choose;
   final ValueChanged<String> onChanged;
   @override
   Widget build(BuildContext context) {
-    if (phone) return Hint(savedWhere(''), icon: Icons.folder_outlined);
+    if (phone && choose == null) return Hint(savedWhere(''), icon: Icons.folder_outlined);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Label(t('saveTo')),
-      Row(children: [
-        Expanded(child: Tooltip(message: folder ?? '', child: Text(folder ?? '-', maxLines: 1, overflow: TextOverflow.ellipsis))),
-        const SizedBox(width: 8),
-        TextButton(
-          onPressed: () async {
-            final d = await pickFolder();
-            if (d != null) onChanged(d);
-          },
-          child: Text(t('change')),
-        ),
-      ]),
+      Tooltip(message: folder ?? '', child: Text(folder ?? '-', maxLines: 2, overflow: TextOverflow.ellipsis)),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: choose ??
+            () async {
+              final d = await tried(context, pickFolder(from: folder));
+              if (d != null) onChanged(d);
+            },
+        icon: const Icon(Icons.folder_open, size: 18),
+        label: Text(t('chooseFolder')),
+      ),
     ]);
   }
 }

@@ -18,6 +18,7 @@ Compresses any file, makes pictures smaller, and locks files so they are safe to
 | Pictures out | JPG, PNG, WebP. Animated ones are left alone |
 | Password | .ingun, ZIP (AES-256), 7Z (AES-256) |
 | One person | .ingun, with public and private keys |
+| Extracts to | A folder of choice. Beside the archive on computers and Download/IngUn Compress on Android unless another is chosen; always the app's own folder on iOS |
 | Folders | On computers and Android the app starts in its own file browser, and can look inside archives and take out single files. Android asks the person to allow access to all files first; without it, files are chosen through the system |
 
 ## How locking works

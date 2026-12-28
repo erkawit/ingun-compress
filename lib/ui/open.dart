@@ -7,6 +7,7 @@ import '../core.dart';
 import '../files.dart';
 import '../state.dart';
 import '../text.dart';
+import 'folder.dart';
 import 'keys.dart';
 import 'parts.dart';
 import 'table.dart';
@@ -21,6 +22,9 @@ class OpenPage extends StatefulWidget {
 class OpenPageState extends State<OpenPage> {
   final pass = TextEditingController();
   String? path, folder, error;
+
+  /// On Android, a folder that only the system can write to, and its name.
+  ({String address, String name})? tree;
   Map<String, dynamic>? info, opened;
 
   /// The folder shown inside the archive, such as `a/b/`, and what is in it.
@@ -37,6 +41,8 @@ class OpenPageState extends State<OpenPage> {
 
   void _show(String? file) => setState(() {
         path = file;
+        folder = null;
+        tree = null;
         info = null;
         opened = null;
         error = null;
@@ -98,6 +104,20 @@ class OpenPageState extends State<OpenPage> {
     _show(null);
   }
 
+  /// Android: any folder where the app may write, otherwise one that the system asks for.
+  Future<void> choose() async {
+    final of = path;
+    if (await tried(context, mayWrite()) ?? false) {
+      if (!mounted) return;
+      final d = await chooseFolder(context, near: folder ?? p.dirname(path!));
+      if (d != null && mounted && path == of) setState(() { folder = d; tree = null; });
+    } else {
+      if (!mounted) return;
+      final d = await tried(context, pickTree());
+      if (d != null && mounted && path == of) setState(() { tree = d; folder = null; });
+    }
+  }
+
   Future<void> go() async {
     if (job != null) return;
     final lock = info!['lock'];
@@ -106,16 +126,21 @@ class OpenPageState extends State<OpenPage> {
       if (app.me == null) return setState(() => error = t('noKey'));
       if (!await ensureUnlocked(context)) return;
     }
-    final j = Job();
+    final j = Job(), to = folder, system = tree;
     setState(() { job = j; error = null; });
     try {
       final r = await j.run('unpack', {
         'path': path,
-        'dest': folder ?? await outputFolder(path),
+        'dest': to ?? await outputFolder(path),
         'password': lock == 'password' ? pass.text : null,
         'only': chosen.toList(),
       });
-      r['place'] = await publish(r['path'] as String);
+      if (android && to != null) {
+        await announce(r['path'] as String);
+        r['place'] = r['path'];
+      } else {
+        r['place'] = await publish(r['path'] as String, to: system?.address);
+      }
       pass.clear();
       if (mounted) setState(() => opened = r as Map<String, dynamic>);
     } catch (e) {
@@ -218,7 +243,12 @@ class OpenPageState extends State<OpenPage> {
                     OutlinedButton(onPressed: widget.onKeys, child: Text(t('goKeys'))),
                     const SizedBox(height: 16),
                   ],
-                  SaveTo(folder: folder, onChanged: (d) => setState(() => folder = d)),
+                  SaveTo(
+                    folder: android ? tree?.name ?? shownFolder(folder ?? 'Download/IngUn Compress') : folder,
+                    onChanged: (d) => setState(() => folder = d),
+                    // Not while it is on its way to the folder chosen before.
+                    choose: android ? () { if (job == null) choose(); } : null,
+                  ),
                 ]),
     );
   }
@@ -259,9 +289,10 @@ class OpenPageState extends State<OpenPage> {
           }, child: Text(t('addSender'))),
         ],
       ],
-      Hint(savedWhere(o['path']), icon: Icons.folder_outlined),
+      Hint(android && (tree ?? folder) != null ? t('savedIn', [tree?.name ?? shownFolder(folder!)]) : savedWhere(o['path']), icon: Icons.folder_outlined),
       if (skipped.isNotEmpty) Hint(t('skipped', [skipped.length, skipped.take(5).join(', ')]), icon: Icons.info_outline),
-      ResultButtons(paths: [o['path']], place: o['place'], onAgain: reset, shareable: false),
+      // Without a place there is nothing to lead to but this app's private copy.
+      ResultButtons(paths: [if (o['place'] != null) o['path']], place: o['place'], onAgain: reset, shareable: false),
     ]);
   }
 }

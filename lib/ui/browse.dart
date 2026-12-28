@@ -10,6 +10,24 @@ import '../text.dart';
 import 'parts.dart';
 import 'table.dart';
 
+const placeIcons = {
+  'home': Icons.home_outlined,
+  'desktop': Icons.desktop_windows_outlined,
+  'downloads': Icons.download_outlined,
+  'documents': Icons.description_outlined,
+  'pictures': Icons.image_outlined,
+  'drive': Icons.storage_outlined,
+  'camera': Icons.photo_camera_outlined,
+  'storage': Icons.smartphone,
+  'card': Icons.sd_card_outlined,
+};
+
+/// What to call one of the [places].
+String placeName((String, String) x) => switch (x.$1) {
+      'drive' => x.$2 == '/' ? t('thisDisk') : (p.basename(x.$2).isEmpty ? x.$2 : p.basename(x.$2)),
+      final kind => t('p_$kind'),
+    };
+
 /// The folders of this device: where the app starts when nothing was handed to it.
 class BrowsePage extends StatefulWidget {
   const BrowsePage({super.key, required this.onCompress, required this.onExtract, required this.onShrink, required this.onPick, this.active = true});
@@ -249,7 +267,7 @@ class BrowsePageState extends State<BrowsePage> with WidgetsBindingObserver {
                   onSelected: go,
                   tooltip: t('places'),
                   icon: const Icon(Icons.menu_open),
-                  itemBuilder: (_) => [for (final x in spots) PopupMenuItem(value: x.$2, child: Text(_label(x)))],
+                  itemBuilder: (_) => [for (final x in spots) PopupMenuItem(value: x.$2, child: Text(placeName(x)))],
                 ),
                 const SizedBox(width: 6),
                 Expanded(child: find),
@@ -275,8 +293,8 @@ class BrowsePageState extends State<BrowsePage> with WidgetsBindingObserver {
                             selected: x.$2 == folder,
                             selectedTileColor: cs.primaryContainer,
                             selectedColor: cs.onPrimaryContainer,
-                            leading: Icon(_icons[x.$1], size: 21),
-                            title: Text(_label(x), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5)),
+                            leading: Icon(placeIcons[x.$1], size: 21),
+                            title: Text(placeName(x), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5)),
                             onTap: () => go(x.$2),
                           ),
                       ]),
@@ -336,7 +354,7 @@ class BrowsePageState extends State<BrowsePage> with WidgetsBindingObserver {
           child: Row(children: [
             IconButton(onPressed: top ? null : up, icon: const Icon(Icons.arrow_upward), tooltip: t('up')),
             Expanded(
-              child: Text(folder == null ? '' : (spot == null ? p.basename(folder!) : _label(spot)),
+              child: Text(folder == null ? '' : (spot == null ? p.basename(folder!) : placeName(spot)),
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             ),
             IconButton(onPressed: refresh, icon: const Icon(Icons.refresh), tooltip: t('refresh')),
@@ -346,7 +364,7 @@ class BrowsePageState extends State<BrowsePage> with WidgetsBindingObserver {
               icon: const Icon(Icons.menu_open),
               itemBuilder: (_) => [
                 for (final x in spots)
-                  PopupMenuItem(value: x.$2, child: Row(children: [Icon(_icons[x.$1], size: 21), const SizedBox(width: 12), Flexible(child: Text(_label(x)))])),
+                  PopupMenuItem(value: x.$2, child: Row(children: [Icon(placeIcons[x.$1], size: 21), const SizedBox(width: 12), Flexible(child: Text(placeName(x)))])),
               ],
             ),
           ]),
@@ -389,23 +407,6 @@ class BrowsePageState extends State<BrowsePage> with WidgetsBindingObserver {
       ]),
     );
   }
-
-  static const _icons = {
-    'home': Icons.home_outlined,
-    'desktop': Icons.desktop_windows_outlined,
-    'downloads': Icons.download_outlined,
-    'documents': Icons.description_outlined,
-    'pictures': Icons.image_outlined,
-    'drive': Icons.storage_outlined,
-    'camera': Icons.photo_camera_outlined,
-    'storage': Icons.smartphone,
-    'card': Icons.sd_card_outlined,
-  };
-
-  String _label((String, String) x) => switch (x.$1) {
-        'drive' => x.$2 == '/' ? t('thisDisk') : (p.basename(x.$2).isEmpty ? x.$2 : p.basename(x.$2)),
-        final kind => t('p_$kind'),
-      };
 
   String _status(List<Item> l) {
     final use = l.isEmpty ? items : l;

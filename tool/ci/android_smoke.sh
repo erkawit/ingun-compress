@@ -70,8 +70,27 @@ tap --see hello.txt
 adb shell ls -R "'$D/IngUn Compress'"
 adb shell "rm -r '$D/IngUn Compress/locked'*"
 adb shell am start -n $P/.MainActivity; sleep 3
+# The same into a folder of choice, first by the app's own list and then, without access to all files, by the system's.
+opens() { tap 'เลือกไฟล์'; sleep 3; tap locked.ingun; sleep 4; adb shell input swipe 540 1700 540 900 300; tap 'เลือกโฟลเดอร์'; sleep 3; }
+takes() { shot "9-$1-chosen"; tap --see "$1"; tap --field; typed open-sesame; tap 'แตกไฟล์'; sleep 6; shot "9-$1-done"; tap --see 'เสร็จแล้ว'; adb shell ls -R "$D/$1" | grep hello.txt; }
+adb shell mkdir -p $D/BoxA $D/BoxB
+adb shell input swipe 540 1700 540 500 300; tap 'ทำรายการใหม่'
+opens; shot 9-folders; tap BoxA; tap 'ใช้โฟลเดอร์นี้'; takes BoxA
+adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE deny; adb shell am force-stop $P
+adb shell am start -W -n $P/.MainActivity; sleep 6
+tap --last 'เปิดไฟล์'
+opens; shot 9-system
+python3 tool/ci/tap.py BoxB || { tap Download; tap BoxB; }
+tap 'USE THIS FOLDER'; shot 9-system-asks; python3 tool/ci/tap.py --last ALLOW || tap --last Allow; sleep 2; takes BoxB
+adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow; adb shell am force-stop $P
+# The system's list opens where it was last, and what follows expects Downloads.
+for x in com.google.android.documentsui com.android.documentsui; do adb shell pm clear $x || true; done
+adb shell rm -r $D/BoxA $D/BoxB
+adb shell am start -W -n $P/.MainActivity; sleep 6
 tap 'กุญแจ'; shot 10-keys
 tap --last 'ตั้งค่า'; shot 12-settings; adb shell input swipe 540 1700 540 400 300; shot 13-settings-end
 adb shell cmd uimode night yes; tap 'ลดขนาดรูป'; shot 11-dark 3
 adb logcat -d -s flutter:V AndroidRuntime:E > shots/log.txt
-! grep -E "FATAL|Unhandled Exception|EXCEPTION CAUGHT" shots/log.txt
+# The tool that reads the screen crashes at times too, under a process of its own.
+grep -A 3 FATAL shots/log.txt || true
+! grep -E "Process: $P\b|Unhandled Exception|EXCEPTION CAUGHT" shots/log.txt
