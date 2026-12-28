@@ -66,7 +66,7 @@ adb shell am start -W -n $P/.MainActivity; sleep 6
 tap --last 'เปิดไฟล์'
 opens; shot 9-system
 python3 tool/ci/tap.py BoxB || { tap Download; tap BoxB; }
-tap 'Use this folder'; shot 9-system-asks; tap --last 'Allow'; sleep 2; takes BoxB
+tap 'USE THIS FOLDER'; shot 9-system-asks; python3 tool/ci/tap.py --last ALLOW || tap --last Allow; sleep 2; takes BoxB
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow; adb shell am force-stop $P
 adb shell am start -W -n $P/.MainActivity; sleep 6
 tap 'กุญแจ'; shot 10-keys
