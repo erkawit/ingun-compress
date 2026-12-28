@@ -9,7 +9,8 @@ python3 - "$1" "$2" <<'PY'
 import hashlib, json, sys
 from pathlib import Path
 out, version = Path(sys.argv[1]), sys.argv[2]
-names = ['IngUn-Compress-Setup.exe', 'IngUn-Compress.apk', 'IngUn-Compress.dmg']
+names = ['IngUn-Compress-Setup.exe', 'IngUn-Compress.apk', 'IngUn-Compress.dmg',
+         'IngUn-Compress-x86_64.AppImage', 'IngUn-Compress-aarch64.AppImage']
 files = {n: {'size': (out / n).stat().st_size, 'sha256': hashlib.sha256((out / n).read_bytes()).hexdigest()} for n in names}
 (out / 'update.json').write_text(json.dumps({'version': version, 'files': files}, indent=1) + '\n')
 PY

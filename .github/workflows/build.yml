@@ -144,6 +144,55 @@ jobs:
         if: always()
         with: { name: macos-pictures, path: shots/ }
 
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-latest, system: 'ubuntu:20.04' }
+          # Flutter's own tools do not run on anything older on ARM.
+          - { arch: aarch64, runner: ubuntu-24.04-arm, system: 'ubuntu:22.04' }
+    runs-on: ${{ matrix.runner }}
+    # Old on purpose: what is built here also runs on everything newer.
+    container: ${{ matrix.system }}
+    steps:
+      - name: Get the tools
+        env: { DEBIAN_FRONTEND: noninteractive }
+        run: |
+          apt-get update -q
+          apt-get install -yq --no-install-recommends ca-certificates curl git unzip xz-utils clang g++ cmake ninja-build \
+            pkg-config libgtk-3-dev librsvg2-common squashfs-tools rpm patchelf file python3
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          # Flutter offers no download for ARM.
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git /opt/flutter
+          git config --global --add safe.directory '*'
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; echo /opt/flutter/bin >> "$GITHUB_PATH"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build linux --release
+      - run: bash installer/linux/build.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: 'linux-${{ matrix.arch }}', path: dist/ }
+
+  # Opens a file with it on many kinds of Linux.
+  linux-systems:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { pattern: linux-*, path: dist, merge-multiple: true }
+      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool imagemagick
+      - run: chmod +x dist/*.AppImage && bash tool/ci/linux_systems.sh
+        timeout-minutes: 25
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: { name: 'linux-pictures-${{ runner.arch }}', path: shots/ }
+
   # Proves that the iOS project builds and starts. The App Store needs an Apple account.
   ios:
     runs-on: macos-latest
@@ -168,7 +217,7 @@ jobs:
 
   # The signed list that the app reads to update itself. Like `sign`, on its own because of the key.
   update-list:
-    needs: [windows, sign, macos]
+    needs: [windows, sign, macos, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -183,7 +232,7 @@ jobs:
           [ -n "$INGUN_SIGNING_KEY" ] || { echo "::warning::No INGUN_SIGNING_KEY, so the app cannot update itself to this build."; exit 0; }
           V=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)
           [ -z "$TAG" ] || [ "$TAG" = "v$V" ] || { echo "::error::The release is $TAG but the app is $V."; exit 1; }
-          cp in/windows/* in/android/* in/macos/* out/
+          cp in/windows/* in/android/* in/macos/* in/linux-{x86_64,aarch64}/* out/
           bash tool/update_list.sh out "$V"
           cp out/update.json out/update.json.sig list/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -192,7 +241,7 @@ jobs:
   # Publishing a release on GitHub builds it and attaches the files.
   release:
     if: github.event_name == 'release'
-    needs: [test, windows, sign, macos, update-list]
+    needs: [test, windows, sign, macos, linux, linux-systems, update-list]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -201,7 +250,7 @@ jobs:
         with: { path: in }
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          mkdir out && for s in windows android macos; do cp in/$s/* out/; done
+          mkdir out && for s in windows android macos linux-x86_64 linux-aarch64; do cp in/$s/* out/; done
           test -f out/IngUn-Compress.apk || { echo "::warning::No INGUN_SIGNING_KEY, so the files attached by hand stay as they are."; exit 0; }
           (cd out && sha256sum * > SHA256SUMS.txt)
           gh release upload "$GITHUB_REF_NAME" out/* --clobber --repo "$GITHUB_REPOSITORY"
@@ -211,7 +260,7 @@ jobs:
   # A draft that only people who can write to this repository see: the latest files to try.
   preview:
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/app'
-    needs: [windows, sign, macos, ios]
+    needs: [windows, sign, macos, ios, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -223,7 +272,7 @@ jobs:
           mkdir out && cd in
           for d in *; do case $d in
             android-unsigned) ;; # the sign job's file is the same app
-            *-pictures) (cd "$d" && zip -qr "../../out/$d.zip" .) ;;
+            *-pictures*) (cd "$d" && zip -qr "../../out/$d.zip" .) ;;
             *) cp "$d"/* ../out/ ;;
           esac; done
           gh release view preview >/dev/null 2>&1 || gh release create preview --draft --title 'Preview (do not publish)' --notes 'The latest build of the app branch.'

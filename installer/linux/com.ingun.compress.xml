@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-ingun">
+    <comment>IngUn Compress file</comment>
+    <comment xml:lang="th">ไฟล์ IngUn Compress</comment>
+    <glob pattern="*.ingun"/>
+    <glob pattern="*.ingunpub"/>
+  </mime-type>
+</mime-info>

@@ -1,0 +1,35 @@
+#!/bin/sh
+# Starts the app from the AppImage. It runs on the system's own GTK where that is
+# there and new enough, for the graphics card and the look of the desktop. On all
+# other systems it runs on the libraries in own/, down to the C library.
+here=$(dirname "$(readlink -f "$0")")/usr/lib/ingun-compress
+
+fits() {
+  # The programs of these systems use another C library.
+  for f in /lib/ld-musl-*; do [ -e "$f" ] && return 1; done
+  # What the system's loader says about every library and function the app needs.
+  # Those for graphics are loaded later, so nothing else names them.
+  found=$(LD_TRACE_LOADED_OBJECTS=1 LD_WARN=1 LD_BIND_NOW=1 LD_PRELOAD="$here/lib/libingun_core.so libEGL.so.1 libGL.so.1 libGLESv2.so.2" "$here/ingun_compress" 2>&1) || return 1
+  case $found in *'not found'* | *'undefined symbol'* | *'cannot be preloaded'*) return 1 ;; esac
+  case $found in *'libgtk-3.so.0 => '*) return 0 ;; esac
+  return 1
+}
+
+if [ -z "$INGUN_OWN" ] && fits; then
+  exec "$here/ingun_compress" "$@"
+fi
+
+unset LD_PRELOAD LD_LIBRARY_PATH GTK_MODULES
+# The app drops these again before it starts other programs; see my_application.cc.
+export INGUN_OWN_GTK=1
+export GSETTINGS_SCHEMA_DIR="$here/own/schemas"
+export GIO_MODULE_DIR="$here/own/none"
+export GTK_PATH="$here/own/none"
+export GTK_IM_MODULE_FILE="$here/own/none/immodules"
+export GDK_PIXBUF_MODULE_FILE="$here/own/loaders"
+# Last, so that it counts only where the system has none.
+export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:$here/own/share"
+# Graphics drivers belong to the system and would not fit these libraries.
+export FLUTTER_LINUX_RENDERER=software
+export GDK_GL=disable
+exec "$here/ld.so" --inhibit-cache --library-path "$here/lib:$here/own" "$here/ingun_compress" "$@"
