@@ -18,6 +18,13 @@ adb push sample.ingdata $D/sample.ingdata
 adb push test/data/locked.ingun $D/locked.ingun
 adb shell cmd locale set-app-locales $P --locales th
 adb shell am start -W -n $P/.MainActivity; shot 1-start 8
+# The first page asks for access to the files, and lists them once it has it.
+tap --last 'อนุญาต'; shot 1-allow 4
+tap 'Allow access to manage all files'; adb shell input keyevent BACK; shot 1-files 4
+tap --see sample.ingdata
+tap --hold sample.ingdata; shot 1-chosen
+tap sample.ingdata
+tap --last 'บีบอัด'
 tap 'เพิ่มไฟล์'; shot 2-picker 4
 tap sample.ingdata; shot 3-file 4
 adb shell input swipe 540 1700 540 500 300; shot 4-options

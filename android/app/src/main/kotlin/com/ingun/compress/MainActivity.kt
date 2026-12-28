@@ -34,6 +34,7 @@ class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var waiting: (() -> Unit)? = null
     private var picking: MethodChannel.Result? = null
+    private var askedBefore = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Copies of chosen files from last time, some of them unlocked.
@@ -55,6 +56,14 @@ class MainActivity : FlutterActivity() {
                         intent = Intent()
                         run { receive(i) }
                     }
+                    "mayBrowse" -> result.success(mayBrowse())
+                    "askToBrowse" -> try {
+                        askToBrowse()
+                        result.success(null)
+                    } catch (e: ActivityNotFoundException) {
+                        result.error("io", e.message, null)
+                    }
+                    "places" -> run { places() }
                     "pick" -> pick(call.argument<Boolean>("many")!!, call.argument<Boolean>("pictures")!!, result)
                     "publish" -> withPermission { run { publish(File(call.argument<String>("path")!!)) } }
                     "install" -> work.execute {
@@ -222,6 +231,39 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun mayBrowse() =
+        if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
+        else checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+
+    /** Android 11 and later have a page of their own for this; before, a question is enough. */
+    private fun askToBrowse() {
+        if (Build.VERSION.SDK_INT < 30) {
+            askedBefore = shouldShowRequestPermissionRationale(Manifest.permission.READ_EXTERNAL_STORAGE)
+            return requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE), BROWSE)
+        }
+        try {
+            startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+        } catch (e: ActivityNotFoundException) {
+            // Some phones only have the list of all apps.
+            startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+        }
+    }
+
+    /** The usual folders that exist, then the phone's storage and any cards. */
+    private fun places(): List<Map<String, String>> {
+        @Suppress("DEPRECATION")
+        val storage = Environment.getExternalStorageDirectory()
+        val usual = listOf(
+            "downloads" to Environment.DIRECTORY_DOWNLOADS,
+            "documents" to Environment.DIRECTORY_DOCUMENTS,
+            "pictures" to Environment.DIRECTORY_PICTURES,
+            "camera" to Environment.DIRECTORY_DCIM,
+        ).map { (kind, name) -> kind to File(storage, name) }.filter { it.second.isDirectory }
+        // This app's own folder on each card tells where the card is.
+        val cards = getExternalFilesDirs(null).drop(1).filterNotNull().map { "card" to File(it.path.substringBefore("/Android/")) }
+        return (usual + ("storage" to storage) + cards).map { (kind, f) -> mapOf("kind" to kind, "path" to f.path) }
+    }
+
     private fun withPermission(f: () -> Unit) {
         val p = Manifest.permission.WRITE_EXTERNAL_STORAGE
         if (Build.VERSION.SDK_INT >= 29 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) return f()
@@ -231,6 +273,12 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == BROWSE) {
+            // After two refusals Android no longer asks, so only its settings help.
+            val silent = !askedBefore && !shouldShowRequestPermissionRationale(Manifest.permission.READ_EXTERNAL_STORAGE)
+            if (!mayBrowse() && silent) startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            return
+        }
         // Without permission the copy fails, and the app says so.
         waiting?.invoke()
         waiting = null
@@ -291,5 +339,6 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val PICK = 2
+        const val BROWSE = 3
     }
 }
