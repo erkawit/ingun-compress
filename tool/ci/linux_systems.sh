@@ -6,6 +6,7 @@ D='export DEBIAN_FRONTEND=noninteractive; apt-get update -q && apt-get install -
 R=IngUn-Compress-$(uname -m).rpm
 [ "$(uname -m)" = x86_64 ] && DEB=amd64 || DEB=arm64
 # Name | image | what to install. Without it, the AppImage runs on its own libraries.
+# Leap 15.6 has had its last updates, and its server often stops in the middle.
 LIST="
 ubuntu-22 | ubuntu:22.04 | $D /dist/IngUn-Compress-$DEB.deb
 ubuntu-24 | ubuntu:24.04 | $D /dist/IngUn-Compress-$DEB.deb
@@ -14,19 +15,20 @@ debian-12 | debian:12 | $D /dist/IngUn-Compress-$DEB.deb
 debian-13 | debian:13 | $D /dist/IngUn-Compress-$DEB.deb
 fedora | fedora:latest | dnf install -yq /dist/$R
 rhel-9 | rockylinux:9 | dnf install -yq /dist/$R
-opensuse-leap | opensuse/leap:15.6 | zypper -nq --no-gpg-checks install -y --allow-unsigned-rpm /dist/$R
+opensuse-leap | opensuse/leap:16.0 | zypper -nq --no-gpg-checks install -y --allow-unsigned-rpm /dist/$R
 opensuse-tumbleweed | opensuse/tumbleweed:latest | zypper -nq --no-gpg-checks install -y --allow-unsigned-rpm /dist/$R
 ubuntu-24-appimage | ubuntu:24.04 | $D libgtk-3-0t64 libegl1 libgl1 libgles2
 ubuntu-18 | ubuntu:18.04 |
 rhel-8 | rockylinux:8 |
+opensuse-leap-15 | opensuse/leap:15.6 |
 alpine | alpine:latest |
 nixos | nixos/nix:latest |
 "
 # The package for ARM needs newer systems than these, and Arch and CentOS 7 are
-# not on Docker for it.
+# not on Docker for it. Debian took down the last updates of 11.
 [ "$(uname -m)" = x86_64 ] && LIST+="
 ubuntu-20 | ubuntu:20.04 | $D /dist/IngUn-Compress-$DEB.deb
-debian-11 | debian:11 | $D /dist/IngUn-Compress-$DEB.deb
+debian-11 | debian:11 | sed -i /security/d /etc/apt/sources.list; $D /dist/IngUn-Compress-$DEB.deb
 arch | archlinux:latest | pacman -Syu --noconfirm --needed gtk3 mesa
 centos-7 | centos:7 |
 " || LIST+="

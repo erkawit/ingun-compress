@@ -259,6 +259,48 @@ void main() {
     app.theme = ThemeMode.system;
   });
 
+  testWidgets('results open in IngUn Explorer where it is installed', (w) async {
+    const c = MethodChannel('ingun/system');
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final shown = <String>[];
+    var installed = true;
+    m.setMockMethodCallHandler(c, (call) async {
+      if (call.method == 'hasExplorer') return installed;
+      if (call.method == 'showInExplorer') shown.add(call.arguments as String);
+      return null;
+    });
+    addTearDown(() {
+      m.setMockMethodCallHandler(c, null);
+      // The next test starts where nobody has been.
+      app.folder = null;
+    });
+    final a = make('ก ข.txt');
+    Future<void> pack() async {
+      await start(w, const Size(1300, 800), files: [a.path]);
+      await until(w, () => find.widgetWithText(FilledButton, t('doCompress')).evaluate().isNotEmpty, 'the button');
+      await tap(w, find.widgetWithText(FilledButton, t('doCompress')));
+      await until(w, () => sees(t('done')), 'the archive');
+    }
+
+    // A file leads to its folder.
+    await pack();
+    await until(w, () => sees(t('showInExplorer')), 'the way there');
+    expect(sees(t('showInFolder')), isFalse);
+    await tap(w, find.text(t('showInExplorer')));
+    await until(w, () => shown.isNotEmpty, 'the other app');
+    expect(shown, [dir.path]);
+    // A folder opens itself.
+    final sub = Directory(p.join(dir.path, 'ก'))..createSync();
+    await w.runAsync(() => showInExplorer(sub.path));
+    expect(shown.last, sub.path);
+    await w.pumpWidget(const SizedBox());
+
+    installed = false;
+    await pack();
+    await until(w, () => sees(t('showInFolder')), 'the usual way');
+    expect(sees(t('showInExplorer')), isFalse);
+  });
+
   /// Answers for Android: [allowed] says whether the files may be listed.
   void beAndroid(WidgetTester w, bool Function() allowed, {VoidCallback? onAsk}) {
     android = true;
