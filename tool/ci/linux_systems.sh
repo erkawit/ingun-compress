@@ -7,11 +7,9 @@ R=IngUn-Compress-$(uname -m).rpm
 [ "$(uname -m)" = x86_64 ] && DEB=amd64 || DEB=arm64
 # Name | image | what to install. Without it, the AppImage runs on its own libraries.
 LIST="
-ubuntu-20 | ubuntu:20.04 | $D /dist/IngUn-Compress-$DEB.deb
 ubuntu-22 | ubuntu:22.04 | $D /dist/IngUn-Compress-$DEB.deb
 ubuntu-24 | ubuntu:24.04 | $D /dist/IngUn-Compress-$DEB.deb
 ubuntu-new | ubuntu:rolling | $D /dist/IngUn-Compress-$DEB.deb
-debian-11 | debian:11 | $D /dist/IngUn-Compress-$DEB.deb
 debian-12 | debian:12 | $D /dist/IngUn-Compress-$DEB.deb
 debian-13 | debian:13 | $D /dist/IngUn-Compress-$DEB.deb
 fedora | fedora:latest | dnf install -yq /dist/$R
@@ -24,10 +22,16 @@ rhel-8 | rockylinux:8 |
 alpine | alpine:latest |
 nixos | nixos/nix:latest |
 "
-# These have no ARM edition, or none that Docker offers.
+# The package for ARM needs newer systems than these, and Arch and CentOS 7 are
+# not on Docker for it.
 [ "$(uname -m)" = x86_64 ] && LIST+="
+ubuntu-20 | ubuntu:20.04 | $D /dist/IngUn-Compress-$DEB.deb
+debian-11 | debian:11 | $D /dist/IngUn-Compress-$DEB.deb
 arch | archlinux:latest | pacman -Syu --noconfirm --needed gtk3 mesa
 centos-7 | centos:7 |
+" || LIST+="
+ubuntu-20 | ubuntu:20.04 |
+debian-11 | debian:11 |
 "
 one() {
   IFS='|' read -r name image setup <<<"$1"

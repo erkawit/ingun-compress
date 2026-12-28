@@ -55,7 +55,7 @@ For 64-bit Intel/AMD and ARM computers. Flutter has no 32-bit Linux.
 
 | | |
 | --- | --- |
-| .deb | Debian 11, Ubuntu 20.04, Mint 20 and newer |
+| .deb | Debian 11, Ubuntu 20.04, Mint 20 and newer. On ARM: Debian 12, Ubuntu 22.04 and newer |
 | .rpm | Fedora, RHEL 9, openSUSE Leap 15.6 and newer |
 | AppImage | Everything else, also Arch, Alpine, NixOS and older systems. Allow it to run in its properties, or with `chmod +x`, then double-click |
 
@@ -69,7 +69,7 @@ Needs Flutter 3.50 and Rust through rustup. Flutter builds `core/` by itself (`h
 flutter pub get
 flutter build windows --release     # then installer\ingun.iss
 flutter build macos --release && bash installer/mac/build.sh
-flutter build linux --release       # then installer/linux/build.sh, on Ubuntu 20.04
+flutter build linux --release       # then installer/linux/build.sh, on Ubuntu 20.04, or 22.04 for ARM
 flutter build apk --release         # then tool/sign_apk.sh
 flutter build ios --release         # needs an Apple Developer team in Xcode
 (cd core && cargo test --release) && flutter test

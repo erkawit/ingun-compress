@@ -1,7 +1,7 @@
 #!/bin/bash
-# Makes the AppImage, .deb and .rpm in dist/ from the built app. Runs on Ubuntu
-# 20.04, as old as the oldest system that the packages are for, since programs
-# run on newer systems than the one they were built on but not on older ones.
+# Makes the AppImage, .deb and .rpm in dist/ from the built app. Runs on the
+# oldest Ubuntu that Flutter builds on, 20.04 or, for ARM, 22.04: programs run on
+# newer systems than the one they were built on, but not on older ones.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 V=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)
@@ -33,6 +33,7 @@ patchelf --set-rpath '$ORIGIN' "$APP"/lib/lib*_plugin.so
 chmod -R u=rwX,go=rX "$R"
 
 # Debian, Ubuntu, Mint and others.
+LIBC=$(objdump -T "$APP/ingun_compress" "$APP"/lib/*.so | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1 | cut -d_ -f2)
 D=$W/deb; cp -a "$R" "$D"; mkdir "$D/DEBIAN"
 cat > "$D/DEBIAN/control" <<EOF
 Package: ingun-compress
@@ -40,7 +41,7 @@ Version: $V
 Architecture: $DEB
 Maintainer: IngUn <noreply@ingun-compress.vercel.app>
 Installed-Size: $(du -sk "$R" | cut -f1)
-Depends: libc6 (>= 2.31), libstdc++6, libgtk-3-0 (>= 3.24), libepoxy0, libegl1, libgl1, libgles2, libfontconfig1, libwayland-client0, libwayland-egl1
+Depends: libc6 (>= $LIBC), libstdc++6, libgtk-3-0 (>= 3.24), libepoxy0, libegl1, libgl1, libgles2, libfontconfig1, libwayland-client0, libwayland-egl1
 Recommends: xdg-utils
 Section: utils
 Priority: optional
@@ -78,7 +79,7 @@ cp -a $R/. %{buildroot}
 /usr/share/mime/packages/$ID.xml
 /usr/share/icons/hicolor/*/apps/$ID.png
 EOF
-rpmbuild -bb --quiet --define "_topdir $W/rpm" --define '_binary_payload w19.xzdio' "$W/app.spec"
+rpmbuild -bb --quiet --define "_topdir $W/rpm" --define '_binary_payload w7.xzdio' "$W/app.spec"
 cp "$W"/rpm/RPMS/*/*.rpm "dist/IngUn-Compress-$ARCH.rpm"
 
 # Every other system.
@@ -94,7 +95,8 @@ LIBS=/lib/$ARCH-linux-gnu
 # What reads the pictures of buttons and files. Without a folder in the list,
 # they are looked for like other libraries.
 PIX=$(pkg-config --variable=gdk_pixbuf_moduledir gdk-pixbuf-2.0)
-PIX="$PIX/libpixbufloader-png.so $PIX/libpixbufloader-svg.so"
+# The one for PNG is part of the library itself in newer versions.
+PIX=$(ls "$PIX"/libpixbufloader-{png,svg}.so 2>/dev/null || true)
 "/usr/lib/$ARCH-linux-gnu/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders" $PIX | sed 's|^"/.*/|"|' > "$OWN/loaders"
 # All they load, and what the C library looks up names of servers with.
 { ldd "$APP/ingun_compress" "$APP"/lib/*.so $PIX | sed -n 's/.* => \(\/[^ ]*\) .*/\1/p' | grep -v "^$APP/"

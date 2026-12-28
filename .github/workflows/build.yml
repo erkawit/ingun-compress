@@ -149,11 +149,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: x86_64, runner: ubuntu-latest }
-          - { arch: aarch64, runner: ubuntu-24.04-arm }
+          - { arch: x86_64, runner: ubuntu-latest, system: 'ubuntu:20.04' }
+          # Flutter's own tools do not run on anything older on ARM.
+          - { arch: aarch64, runner: ubuntu-24.04-arm, system: 'ubuntu:22.04' }
     runs-on: ${{ matrix.runner }}
     # Old on purpose: what is built here also runs on everything newer.
-    container: ubuntu:20.04
+    container: ${{ matrix.system }}
     steps:
       - name: Get the tools
         env: { DEBIAN_FRONTEND: noninteractive }
