@@ -1,5 +1,5 @@
 name: ingun_compress
-description: "IngUn Compress: smaller files and safe sending for Windows, Mac, Android and iOS."
+description: "IngUn Compress: smaller files and safe sending for Windows, Mac, Linux, Android and iOS."
 publish_to: 'none'
 version: 1.2.0+3
 

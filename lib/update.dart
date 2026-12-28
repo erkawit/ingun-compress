@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'core.dart';
 import 'files.dart';
+import 'linux.dart';
 import 'state.dart';
 
 /// The same as in pubspec.yaml; a test compares them.
@@ -66,6 +67,7 @@ class Updater extends ChangeNotifier {
         'macos' => 'IngUn-Compress.dmg',
         // The portable copy has no uninstaller, and nothing to install over.
         'windows' when File(p.join(p.dirname(Platform.resolvedExecutable), 'unins000.exe')).existsSync() => 'IngUn-Compress-Setup.exe',
+        'linux' when appImage != null => appImageName,
         _ => null,
       };
 
@@ -228,6 +230,11 @@ Future<void> installUpdate(String path) async {
     // Waits for this copy to end, so that only the new one runs.
     await Process.start('/bin/sh', ['-c', r'while kill -0 "$0" 2>/dev/null; do sleep 0.2; done; open "$1"', '$pid', bundle],
         mode: ProcessStartMode.detached);
+    exit(0);
+  } else if (Platform.isLinux) {
+    // Where the person may not change the file, they fetch it as the first time.
+    if (!await replaceAppImage(path, appImage!)) return openWithSystem(website);
+    await Process.start(appImage!, [], mode: ProcessStartMode.detached);
     exit(0);
   }
 }

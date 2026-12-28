@@ -148,8 +148,9 @@ class _DefaultsPanelState extends State<DefaultsPanel> {
     setState(() => busy = true);
     try {
       await chooseDefaults(which);
-    } on PlatformException catch (e) {
-      if (mounted) say(context, t(e.code == 'move' ? 'moveFirst' : 'defaultFailed'));
+    } on Exception catch (e) {
+      debugPrint('Defaults: $e');
+      if (mounted) say(context, t(e is PlatformException && e.code == 'move' ? 'moveFirst' : 'defaultFailed'));
     }
     await load();
     if (mounted) setState(() => busy = false);
@@ -191,7 +192,7 @@ class _DefaultsPanelState extends State<DefaultsPanel> {
               child: FilledButton(onPressed: busy ? null : () => choose(left), child: Text(t('setMain'))),
             ),
           ],
-          Hint(t(switch (Platform.operatingSystem) { 'android' => 'mainAndroid', 'macos' => 'mainMac', _ => 'mainWindows' })),
+          Hint(t(switch (Platform.operatingSystem) { 'android' => 'mainAndroid', 'macos' => 'mainMac', 'linux' => 'mainLinux', _ => 'mainWindows' })),
         ],
       ]),
     );

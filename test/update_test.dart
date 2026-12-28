@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ingun_compress/core.dart';
+import 'package:ingun_compress/linux.dart';
 import 'package:ingun_compress/main.dart';
 import 'package:ingun_compress/state.dart';
 import 'package:ingun_compress/text.dart';
@@ -134,6 +135,21 @@ void main() {
     app.autoUpdate = false;
     await make().checkNow();
     expect(asked.length, 4);
+  });
+
+  test('an AppImage is replaced in one step, or not at all', () async {
+    final old = File(p.join(dir.path, 'My app.AppImage'))..writeAsStringSync('old');
+    final fresh = File(p.join(dir.path, 'fresh'))..writeAsStringSync('new');
+    expect(await replaceAppImage(p.join(dir.path, 'none'), old.path), isFalse);
+    expect(old.readAsStringSync(), 'old');
+    expect(await replaceAppImage(fresh.path, old.path), isTrue);
+    expect(old.readAsStringSync(), 'new');
+    expect(old.statSync().modeString(), 'rwxr-xr-x');
+    expect(dir.listSync().where((f) => p.basename(f.path).startsWith('.')), isEmpty);
+  }, skip: !Platform.isLinux);
+
+  test('the signed list names the AppImage of this computer', () {
+    expect(File('tool/update_list.sh').readAsStringSync(), contains("'$appImageName'"));
   });
 
   testWidgets('settings show the main app and lead to changing it', (w) async {

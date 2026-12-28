@@ -235,6 +235,7 @@ const texts = <String, List<String>>{
   'mainAlready': ['ดับเบิลคลิกหรือแตะไฟล์เหล่านี้แล้วจะเปิดด้วย IngUn Compress', 'These files open with IngUn Compress'],
   'mainWindows': ['Windows จะเปิดหน้าตั้งค่า ให้เลือก IngUn Compress แล้วกดเปลี่ยนที่นามสกุลที่ต้องการ', 'Windows opens its settings. Choose IngUn Compress there, then change the types you want.'],
   'mainMac': ['macOS อาจให้ยืนยันทีละนามสกุล', 'macOS may ask you to confirm each type.'],
+  'mainLinux': ['เปลี่ยนให้ทันทีเฉพาะบัญชีของคุณ', 'Changes at once, for your account only.'],
   'mainAndroid': ['เลือก IngUn Compress แล้วแตะ “ทุกครั้ง” ถ้ามีแอพอื่นเป็นแอพหลักอยู่ ให้ล้างค่าเริ่มต้นของแอพนั้นก่อน', 'Choose IngUn Compress, then tap “Always”. If another app is the main one, clear its defaults first.'],
   'moveFirst': ['ย้ายแอพไปไว้ในโฟลเดอร์ Applications แล้วเปิดใหม่ก่อน', 'Move the app to Applications and open it from there first'],
   'defaultFailed': ['ตั้งเป็นแอพหลักไม่สำเร็จ', 'Could not change the main app'],

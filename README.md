@@ -2,9 +2,9 @@
 
 # IngUn Compress
 
-แอพบีบอัดไฟล์ทุกนามสกุล ลดขนาดรูปภาพ และล็อกไฟล์ให้ส่งทางอีเมลได้อย่างปลอดภัย สำหรับ Windows, Mac และ Android พร้อมโปรเจกต์สำหรับ iOS
+แอพบีบอัดไฟล์ทุกนามสกุล ลดขนาดรูปภาพ และล็อกไฟล์ให้ส่งทางอีเมลได้อย่างปลอดภัย สำหรับ Windows, Mac, Linux และ Android พร้อมโปรเจกต์สำหรับ iOS
 
-Compresses any file, makes pictures smaller, and locks files so they are safe to email. For Windows 10/11, macOS 12+ and Android 7+, with an iOS 15+ project. One Flutter interface over a Rust core. Everything runs on the device; the app goes online only to look for and download new versions of itself.
+Compresses any file, makes pictures smaller, and locks files so they are safe to email. For Windows 10/11, macOS 12+, Linux and Android 7+, with an iOS 15+ project. One Flutter interface over a Rust core. Everything runs on the device; the app goes online only to look for and download new versions of itself.
 
 ดาวน์โหลดและคู่มือ / Downloads and guide: https://ingun-compress.vercel.app/
 
@@ -42,11 +42,24 @@ Once a day, when it opens, the app reads `update.json` from the latest GitHub re
 | --- | --- |
 | Windows | Runs the installer silently and opens again. A portable copy leads to the website instead |
 | macOS | Replaces the app and opens again, or opens the disk image where it may not change Applications |
+| Linux | Replaces the AppImage and opens again. The .deb and .rpm lead to the website instead |
 | Android | Hands the APK to the system, which may ask to confirm |
 
 ## Main app for archives
 
-Settings shows which archive types open with this app. macOS lets the app change that, after asking on newer versions. Windows and Android let only the person choose, so the button leads to the system's own page.
+Settings shows which archive types open with this app. macOS lets the app change that, after asking on newer versions, and Linux at once. Windows and Android let only the person choose, so the button leads to the system's own page.
+
+## Linux
+
+For 64-bit Intel/AMD and ARM computers. Flutter has no 32-bit Linux.
+
+| | |
+| --- | --- |
+| .deb | Debian 11, Ubuntu 20.04, Mint 20 and newer |
+| .rpm | Fedora, RHEL 9, openSUSE Leap 15.6 and newer |
+| AppImage | Everything else, also Arch, Alpine, NixOS and older systems. Allow it to run in its properties, or with `chmod +x`, then double-click |
+
+The AppImage uses the system's GTK 3 and OpenGL. Where they are missing or too old, it uses its own copies, down to the C library, and draws without the graphics card, which is slower. `INGUN_OWN=1` makes it do so anywhere. The licenses of these copies are inside, in `own/licenses`.
 
 ## Build
 
@@ -56,12 +69,11 @@ Needs Flutter 3.50 and Rust through rustup. Flutter builds `core/` by itself (`h
 flutter pub get
 flutter build windows --release     # then installer\ingun.iss
 flutter build macos --release && bash installer/mac/build.sh
+flutter build linux --release       # then installer/linux/build.sh, on Ubuntu 20.04
 flutter build apk --release         # then tool/sign_apk.sh
 flutter build ios --release         # needs an Apple Developer team in Xcode
 (cd core && cargo test --release) && flutter test
 ```
-
-`linux/` is there for development and tests.
 
 | Folder | |
 | --- | --- |
