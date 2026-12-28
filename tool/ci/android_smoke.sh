@@ -61,13 +61,13 @@ takes() { shot "9-$1-chosen"; tap --see "$1"; tap --field; typed open-sesame; ta
 adb shell mkdir -p $D/BoxA $D/BoxB
 adb shell input swipe 540 1700 540 500 300; tap 'ทำรายการใหม่'
 opens; shot 9-folders; tap BoxA; tap 'ใช้โฟลเดอร์นี้'; takes BoxA
-adb shell appops set $P MANAGE_EXTERNAL_STORAGE deny; adb shell am force-stop $P
+adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE deny; adb shell am force-stop $P
 adb shell am start -W -n $P/.MainActivity; sleep 6
 tap --last 'เปิดไฟล์'
 opens; shot 9-system
 python3 tool/ci/tap.py BoxB || { tap Download; tap BoxB; }
 tap 'Use this folder'; shot 9-system-asks; tap --last 'Allow'; sleep 2; takes BoxB
-adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow; adb shell am force-stop $P
+adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow; adb shell am force-stop $P
 adb shell am start -W -n $P/.MainActivity; sleep 6
 tap 'กุญแจ'; shot 10-keys
 tap --last 'ตั้งค่า'; shot 12-settings; adb shell input swipe 540 1700 540 400 300; shot 13-settings-end
