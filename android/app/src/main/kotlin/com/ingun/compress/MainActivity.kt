@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -65,7 +66,14 @@ class MainActivity : FlutterActivity() {
                     }
                     "places" -> run { places() }
                     "pick" -> pick(call.argument<Boolean>("many")!!, call.argument<Boolean>("pictures")!!, result)
-                    "publish" -> withPermission { run { publish(File(call.argument<String>("path")!!)) } }
+                    "mayWrite" -> result.success(mayWrite())
+                    "pickTree" -> choose(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), TREE, result)
+                    "announce" -> run { announce(File(call.arguments as String)) }
+                    "publish" -> {
+                        val from = File(call.argument<String>("path")!!)
+                        val to = call.argument<String>("to")
+                        if (to != null) run { publishTo(from, Uri.parse(to)) } else withPermission { run { publish(from) } }
+                    }
                     "install" -> work.execute {
                         val r = runCatching { install(File(call.argument<String>("path")!!), result) }
                         r.onFailure { ui.post { result.error("io", it.message, null) } }
@@ -186,14 +194,18 @@ class MainActivity : FlutterActivity() {
 
     /** Lets the person choose files. Unlike the usual plugin, this keeps their names and never holds a whole file in memory. */
     private fun pick(many: Boolean, pictures: Boolean, result: MethodChannel.Result) {
-        if (picking != null) return result.success(emptyList<String>())
-        picking = result
         val i = Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType(if (pictures) "image/*" else "*/*")
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, many)
+        choose(i, PICK, result)
+    }
+
+    private fun choose(i: Intent, code: Int, result: MethodChannel.Result) {
+        if (picking != null) return result.success(emptyList<String>())
+        picking = result
         try {
-            startActivityForResult(i, PICK)
+            startActivityForResult(i, code)
         } catch (e: ActivityNotFoundException) {
             picking = null
             result.error("io", e.message, null)
@@ -203,7 +215,7 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != PICK) return
+        if (requestCode != PICK && requestCode != TREE) return
         val result = picking ?: return
         picking = null
         val many = data?.clipData
@@ -213,7 +225,7 @@ class MainActivity : FlutterActivity() {
             else -> listOfNotNull(data?.data)
         }
         work.execute {
-            val r = runCatching { copy(uris) }
+            val r = runCatching { if (requestCode == PICK) copy(uris) else uris.flatMap { listOf(it.toString(), nameOf(it)) } }
             ui.post { r.fold(result::success) { result.error("io", it.message, null) } }
         }
     }
@@ -234,6 +246,10 @@ class MainActivity : FlutterActivity() {
     private fun mayBrowse() =
         if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
         else checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+
+    /** Whether files can be put into any folder by its path. */
+    private fun mayWrite() =
+        mayBrowse() && (Build.VERSION.SDK_INT >= 30 || checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED)
 
     /** Android 11 and later have a page of their own for this; before, a question is enough. */
     private fun askToBrowse() {
@@ -284,6 +300,42 @@ class MainActivity : FlutterActivity() {
         waiting = null
     }
 
+    private fun rootOf(tree: Uri) = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+
+    private fun nameOf(tree: Uri): String = runCatching {
+        contentResolver.query(rootOf(tree), arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+    }.getOrNull() ?: tree.lastPathSegment ?: tree.toString()
+
+    /** Copies a file or folder into one that the person chose through the system, which finds a free name. Leaves nothing half done. */
+    private fun publishTo(from: File, tree: Uri): String {
+        var first: Uri? = null
+        fun put(f: File, into: Uri) {
+            val type = if (f.isDirectory) DocumentsContract.Document.MIME_TYPE_DIR else mimeOf(f)
+            val to = DocumentsContract.createDocument(contentResolver, into, type, f.name) ?: throw IOException(f.name)
+            if (first == null) first = to
+            if (f.isDirectory) return (f.listFiles() ?: throw IOException(f.name)).forEach { put(it, to) }
+            (contentResolver.openOutputStream(to) ?: throw IOException(f.name)).use { out -> f.inputStream().use { it.copyTo(out) } }
+        }
+        try {
+            put(from, rootOf(tree))
+        } catch (e: Exception) {
+            first?.let { runCatching { DocumentsContract.deleteDocument(contentResolver, it) } }
+            throw e
+        }
+        return from.name
+    }
+
+    /** Newer versions of Android notice new files by themselves. */
+    private fun announce(made: File) {
+        if (Build.VERSION.SDK_INT >= 30) return
+        val files = made.walkTopDown().filter { it.isFile }.map { it.path }.toList()
+        MediaScannerConnection.scanFile(this, files.toTypedArray(), null, null)
+    }
+
+    private fun mimeOf(f: File) = MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "application/octet-stream"
+
     /** Copies a file or folder to Download/IngUn Compress and returns the name it got there. */
     private fun publish(from: File): String {
         val base = "${Environment.DIRECTORY_DOWNLOADS}/IngUn Compress"
@@ -308,7 +360,6 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun save(f: File, dir: String): String {
-        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "application/octet-stream"
         if (Build.VERSION.SDK_INT < 29) {
             val folder = File(Environment.getExternalStorageDirectory(), dir).apply { mkdirs() }
             val to = generateSequence(1) { it + 1 }
@@ -320,7 +371,7 @@ class MainActivity : FlutterActivity() {
         }
         val v = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, f.name)
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeOf(f))
             put(MediaStore.MediaColumns.RELATIVE_PATH, dir)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
@@ -340,5 +391,6 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val PICK = 2
         const val BROWSE = 3
+        const val TREE = 4
     }
 }

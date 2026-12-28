@@ -283,7 +283,7 @@ impl Target<'_> {
     }
 
     fn place(&mut self, name: &str) -> Option<PathBuf> {
-        let p = safe_relative(name, cfg!(windows)).map(|r| self.root.join(r));
+        let p = safe_relative(name, cfg!(any(windows, target_os = "android"))).map(|r| self.root.join(r));
         if p.is_none() {
             self.skip(name);
         }

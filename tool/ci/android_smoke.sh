@@ -55,6 +55,20 @@ typed open-sesame
 tap 'แตกไฟล์'; sleep 6; shot 9-open
 adb shell ls -R "'$D/IngUn Compress'" | tee shots/list.txt
 grep -q hello.txt shots/list.txt
+# The same into a folder of choice, first by the app's own list and then, without access to all files, by the system's.
+opens() { tap 'เลือกไฟล์'; sleep 3; tap locked.ingun; sleep 4; adb shell input swipe 540 1700 540 900 300; tap 'เลือกโฟลเดอร์'; sleep 3; }
+takes() { shot "9-$1-chosen"; tap --see "$1"; tap --field; typed open-sesame; tap 'แตกไฟล์'; sleep 6; shot "9-$1-done"; adb shell ls -R "$D/$1" | grep hello.txt; }
+adb shell mkdir -p $D/BoxA $D/BoxB
+adb shell input swipe 540 1700 540 500 300; tap 'ทำรายการใหม่'
+opens; shot 9-folders; tap BoxA; tap 'ใช้โฟลเดอร์นี้'; takes BoxA
+adb shell appops set $P MANAGE_EXTERNAL_STORAGE deny; adb shell am force-stop $P
+adb shell am start -W -n $P/.MainActivity; sleep 6
+tap --last 'เปิดไฟล์'
+opens; shot 9-system
+python3 tool/ci/tap.py BoxB || { tap Download; tap BoxB; }
+tap 'Use this folder'; shot 9-system-asks; tap --last 'Allow'; sleep 2; takes BoxB
+adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow; adb shell am force-stop $P
+adb shell am start -W -n $P/.MainActivity; sleep 6
 tap 'กุญแจ'; shot 10-keys
 tap --last 'ตั้งค่า'; shot 12-settings; adb shell input swipe 540 1700 540 400 300; shot 13-settings-end
 adb shell cmd uimode night yes; tap 'ลดขนาดรูป'; shot 11-dark 3

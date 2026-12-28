@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -11,7 +10,6 @@ import 'core.dart';
 import 'text.dart';
 
 /// Tests turn this on to use the app the way it is on Android.
-@visibleForTesting
 bool android = Platform.isAndroid;
 bool get phone => android || Platform.isIOS;
 const _system = MethodChannel('ingun/system');
@@ -63,7 +61,23 @@ Future<List<String>> pickPictures() async => android
 /// Phones know no file type for most archives, so all files are offered.
 Future<String?> pickOne() async => android ? (await _pick(many: false)).firstOrNull : (await openFile())?.path;
 
-Future<String?> pickFolder() => getDirectoryPath();
+Future<String?> pickFolder({String? from}) => getDirectoryPath(initialDirectory: from);
+
+/// Whether Android lets the app write into any folder by its path.
+Future<bool> mayWrite() async => await _system.invokeMethod<bool>('mayWrite') ?? false;
+
+/// Lets Android ask for a folder, which works without access to all files. The
+/// address is not a path, and only [publish] can write there.
+Future<({String address, String name})?> pickTree() async {
+  final l = await _system.invokeListMethod<String>('pickTree') ?? [];
+  return l.isEmpty ? null : (address: l[0], name: l[1]);
+}
+
+/// Shows new files in a folder of the person's to the gallery and other apps.
+Future<void> announce(String path) => _system.invokeMethod<void>('announce', path);
+
+/// A folder on Android the way people know it, without the start they never see.
+String shownFolder(String path) => path.replaceFirst(RegExp(r'^/storage/emulated/\d+/(?=.)'), '');
 
 /// Where results go when nothing else was chosen. Android gets a private
 /// folder first; [publish] then copies the result to Downloads.
@@ -76,9 +90,9 @@ Future<String> outputFolder(String? beside) async {
   return beside == null ? (await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory()).path : p.dirname(beside);
 }
 
-/// Copies a result to Downloads on Android. Elsewhere it is already in place.
-Future<void> publish(String path) async {
-  if (android) await _system.invokeMethod<String>('publish', {'path': path});
+/// Copies a result to Downloads on Android, or [to] a folder from [pickTree]. Elsewhere it is already in place.
+Future<void> publish(String path, {String? to}) async {
+  if (android) await _system.invokeMethod<String>('publish', {'path': path, 'to': to});
 }
 
 /// Where to find the result, in words, on phones.
