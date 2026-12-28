@@ -1,6 +1,6 @@
 ﻿; Inno Setup script. Build: iscc /DAppVersion=1.0.0 installer\ingun.iss
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.3.0"
 #endif
 [Setup]
 AppId={{2F0B6C1E-8D3A-4B57-9E43-7C51D0A9E6B2}

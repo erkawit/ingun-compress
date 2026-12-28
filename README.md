@@ -90,6 +90,8 @@ The website and the files it offers are in the branch `website`, which Vercel se
 
 Publishing a release on GitHub, tagged like `v1.0.0`, builds, tests and attaches the installers and the signed `update.json`. The tag must match the version in `pubspec.yaml`, which is also in `lib/update.dart`, `core/Cargo.toml` and `installer/ingun.iss`. The APK is signed with the key in the Actions secret `INGUN_SIGNING_KEY`; its public certificate is `android/signing/cert.pem`.
 
+Publish it as a pre-release first: apps keep seeing the previous release until the files are attached. Then make it the latest release, and run the workflow *Update test*, in which the previous version updates itself to it.
+
 ### iOS
 
 The project builds and starts in the simulator. To ship it: open `ios/Runner.xcworkspace`, choose a team under Signing, archive, and upload. Answer the App Store's encryption question with yes, standard algorithms.

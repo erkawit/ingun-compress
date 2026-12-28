@@ -20,10 +20,19 @@ def adb(*a):
 def find(want, last=False, first=0):
     """The middle of the first thing whose text contains `want`, and a spot near its right end."""
     seen = said = ""
+    killed = 0
     # The first reading only wakes the app's accessibility tree.
-    for _ in range(8):
+    tries = 8
+    while tries:
         said = adb("shell", "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml 2>&1")
-        seen = adb("exec-out", "cat", "/sdcard/ui.xml") or seen
+        now = adb("exec-out", "cat", "/sdcard/ui.xml")
+        tries -= 1
+        # A busy emulator kills the reader; that says nothing about the screen.
+        if "Killed" in said and killed < 12:
+            tries, killed = tries + 1, killed + 1
+            time.sleep(4)
+            continue
+        seen = now or seen
         nodes, skip = re.findall(r"<node[^>]*>", seen), first
         for node in reversed(nodes) if last else nodes:
             text = " ".join(re.findall(r'(?:text|content-desc|class)="([^"]*)"', node))
