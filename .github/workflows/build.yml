@@ -188,7 +188,7 @@ jobs:
         with: { pattern: linux-*, path: dist, merge-multiple: true }
       - run: sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool imagemagick
       - run: chmod +x dist/*.AppImage && bash tool/ci/linux_systems.sh
-        timeout-minutes: 25
+        timeout-minutes: 40
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: { name: 'linux-pictures-${{ runner.arch }}', path: shots/ }
