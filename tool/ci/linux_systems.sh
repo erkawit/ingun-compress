@@ -23,10 +23,10 @@ alpine | alpine:latest |
 nixos | nixos/nix:latest |
 "
 # The package for ARM needs newer systems than these, and Arch and CentOS 7 are
-# not on Docker for it.
+# not on Docker for it. Debian took down the last updates of 11.
 [ "$(uname -m)" = x86_64 ] && LIST+="
 ubuntu-20 | ubuntu:20.04 | $D /dist/IngUn-Compress-$DEB.deb
-debian-11 | debian:11 | $D /dist/IngUn-Compress-$DEB.deb
+debian-11 | debian:11 | sed -i /security/d /etc/apt/sources.list; $D /dist/IngUn-Compress-$DEB.deb
 arch | archlinux:latest | pacman -Syu --noconfirm --needed gtk3 mesa
 centos-7 | centos:7 |
 " || LIST+="
