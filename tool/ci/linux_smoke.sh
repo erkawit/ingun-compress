@@ -17,10 +17,13 @@ export DISPLAY=:$PORT
 docker run -d --name "$BOX" --network host --ipc host -e DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix \
   -v "$PWD/dist:/dist:ro" -v "$T:/t" ${SMOKE_ARGS:-} --entrypoint sh "$IMAGE" -c "{ ${SETUP:-:}
   } && touch /tmp/ready; sleep 900" >/dev/null
-for _ in $(seq 280); do docker exec "$BOX" test -e /tmp/ready 2>/dev/null && break; sleep 1; done
+# Some servers of packages are slow.
+for _ in $(seq 900); do docker exec "$BOX" test -e /tmp/ready 2>/dev/null && break; sleep 1; done
 docker exec "$BOX" test -e /tmp/ready || { docker logs "$BOX" | tail -20; exit 1; }
 docker exec -d -u "$(id -u)" -e HOME=/t -e DISPLAY "$BOX" sh -c "$RUN '/t/ล็อก ไว้.ingun' > /t/log 2>&1"
-W=$(timeout 60 xdotool search --sync --onlyvisible --name '^IngUn Compress$' | head -1) || { echo "$NAME: no window"; tail -5 "$T/log"; exit 1; }
+# xdotool ends when a window closes while it looks, as GTK's helpers do at the start.
+for _ in $(seq 60); do W=$(xdotool search --onlyvisible --name '^IngUn Compress$' 2>/dev/null) && break; sleep 1; done
+[ -n "$W" ] || { echo "$NAME: no window"; tail -5 "$T/log"; exit 1; }
 sleep 4
 import -window root "shots/$NAME.png"
 # An empty window has a few colors at most.
