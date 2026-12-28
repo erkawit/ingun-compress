@@ -21,6 +21,26 @@ if (-not (Test-Path 'C:\Demo\รายงาน.zip')) { throw 'No archive was m
 Expand-Archive 'C:\Demo\รายงาน.zip' C:\Unpacked
 if ((Get-FileHash 'C:\Unpacked\รายงาน.txt').Hash -ne (Get-FileHash 'C:\Demo\รายงาน.txt').Hash) { throw 'The archive holds something else' }
 Stop-Process $p
+# With IngUn Explorer beside it, an unpacked folder opens there.
+Invoke-WebRequest https://github.com/erkawit/ingun-explorer/releases/latest/download/IngUn-Explorer-Setup.exe -OutFile explorer.exe
+Start-Process .\explorer.exe '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
+Get-Process IngUnExplorer -ErrorAction SilentlyContinue | Stop-Process
+Set-Content C:\Demo\one.txt 'one'; Set-Content C:\Demo\two.txt 'two'
+Compress-Archive C:\Demo\one.txt, C:\Demo\two.txt 'C:\Demo\สอง ไฟล์.zip'
+$p = Start-Process $exe '"C:\Demo\สอง ไฟล์.zip"' -PassThru; Start-Sleep 12
+(New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null; Start-Sleep 1
+# The main button is the lowest thing in the right column, so look for it from below.
+for ($y = 700; $y -ge 200 -and -not (Test-Path 'C:\Demo\สอง ไฟล์'); $y -= 20) { [Ui]::Click(720, $y); Start-Sleep 1 }
+Start-Sleep 2; Shot '9-unpacked'
+if (-not (Test-Path 'C:\Demo\สอง ไฟล์\two.txt')) { throw 'Nothing was unpacked' }
+function Asked { (Get-CimInstance Win32_Process -Filter "Name='IngUnExplorer.exe'").CommandLine }
+# The way to Explorer is the first button of the result, so look for it from above.
+for ($y = 200; $y -le 500 -and -not (Asked); $y += 16) { [Ui]::Click(720, $y); Start-Sleep 1 }
+Start-Sleep 8; Shot '9-explorer'
+"IngUn Explorer was started with: $(Asked)"
+if ((Asked) -notlike '*IngUnExplorer.exe* "C:\Demo\สอง ไฟล์"*') { throw 'The folder did not open in IngUn Explorer' }
+Get-Process IngUnExplorer | Stop-Process; Stop-Process $p
+Start-Process "$env:LOCALAPPDATA\Programs\IngUn Explorer\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
 # A double click on a locked file must lead to this app.
 Copy-Item test\data\locked.ingun C:\Demo\locked.ingun
 Start-Process C:\Demo\locked.ingun; Start-Sleep 10; Shot '3-double-click'

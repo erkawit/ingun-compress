@@ -77,6 +77,13 @@ class MainActivity : FlutterActivity() {
                         val to = call.argument<String>("to")
                         if (to != null) run { publishTo(from, Uri.parse(to)) } else withPermission { run { publish(from) } }
                     }
+                    "hasExplorer" -> result.success(packageManager.getLaunchIntentForPackage(EXPLORER) != null)
+                    "showInExplorer" -> try {
+                        showInExplorer(call.arguments as String)
+                        result.success(null)
+                    } catch (e: ActivityNotFoundException) {
+                        result.error("io", e.message, null)
+                    }
                     "install" -> work.execute {
                         val r = runCatching { install(File(call.argument<String>("path")!!), result) }
                         r.onFailure { ui.post { result.error("io", it.message, null) } }
@@ -339,16 +346,25 @@ class MainActivity : FlutterActivity() {
 
     private fun mimeOf(f: File) = MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "application/octet-stream"
 
-    /** Copies a file or folder to Download/IngUn Compress and returns the name it got there. */
+    /** Opens a folder in IngUn Explorer, in a new tab where it is open already. */
+    private fun showInExplorer(folder: String) = startActivity(
+        Intent().setClassName(EXPLORER, "$EXPLORER.MainActivity")
+            .putExtra("ingun.path", folder)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+    )
+
+    /** Copies a file or folder to Download/IngUn Compress and returns the path it got there. */
     private fun publish(from: File): String {
         val base = "${Environment.DIRECTORY_DOWNLOADS}/IngUn Compress"
-        if (!from.isDirectory) return save(from, base)
+        @Suppress("DEPRECATION")
+        val there = File(Environment.getExternalStorageDirectory(), base)
+        if (!from.isDirectory) return File(there, save(from, base)).path
         val name = if (Build.VERSION.SDK_INT >= 29) from.name + stamp(base, from.name) else from.name
         from.walkTopDown().filter { it.isFile }.forEach {
             val sub = it.parentFile!!.relativeTo(from).path
             save(it, listOf(base, name, sub).filter(String::isNotEmpty).joinToString("/"))
         }
-        return name
+        return File(there, name).path
     }
 
     /** A suffix when this folder name is taken, so two archives never mix. */
@@ -395,5 +411,6 @@ class MainActivity : FlutterActivity() {
         const val PICK = 2
         const val BROWSE = 3
         const val TREE = 4
+        const val EXPLORER = "com.ingun.explorer"
     }
 }

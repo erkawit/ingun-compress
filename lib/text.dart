@@ -128,6 +128,7 @@ const texts = <String, List<String>>{
   'bigForMail': ['ไฟล์ใหญ่กว่า 18 MB อาจแนบอีเมลไม่ได้', 'Over 18 MB, which many email services refuse'],
   'share': ['ส่งต่อ', 'Share'],
   'showInFolder': ['เปิดโฟลเดอร์', 'Show in folder'],
+  'showInExplorer': ['เปิดใน IngUn Explorer', 'Open in IngUn Explorer'],
   'inDownloads': ['บันทึกใน Download/IngUn Compress', 'Saved in Download/IngUn Compress'],
   'savedIn': ['บันทึกใน {0}', 'Saved in {0}'],
   'inFiles': ['บันทึกในแอพไฟล์ > IngUn Compress', 'Saved in Files > IngUn Compress'],

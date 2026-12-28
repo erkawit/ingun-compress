@@ -105,7 +105,7 @@ class CompressPageState extends State<CompressPage> {
         'level': level,
         'lock': how,
       });
-      await publish(r['path'] as String);
+      r['place'] = await publish(r['path'] as String);
       pass.clear();
       pass2.clear();
       if (mounted) setState(() => made = r as Map<String, dynamic>);
@@ -274,7 +274,7 @@ class CompressPageState extends State<CompressPage> {
       Hint(savedWhere(path), icon: Icons.folder_outlined),
       if (size > 18 * 1024 * 1024) Hint(t('bigForMail'), icon: Icons.mail_outline),
       if (skipped.isNotEmpty) Hint(t('skipped', [skipped.length, skipped.take(5).join(', ')]), icon: Icons.info_outline),
-      ResultButtons(paths: [path], onAgain: reset),
+      ResultButtons(paths: [path], place: m['place'], onAgain: reset),
     ]);
   }
 }

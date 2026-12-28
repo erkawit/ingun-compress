@@ -55,6 +55,21 @@ typed open-sesame
 tap 'แตกไฟล์'; sleep 6; shot 9-open
 adb shell ls -R "'$D/IngUn Compress'" | tee shots/list.txt
 grep -q hello.txt shots/list.txt
+# With IngUn Explorer beside it, the next result opens there.
+curl -sSfL --retry 3 -o explorer.apk https://github.com/erkawit/ingun-explorer/releases/latest/download/IngUn-Explorer.apk
+adb install explorer.apk
+adb shell appops set com.ingun.explorer MANAGE_EXTERNAL_STORAGE allow
+adb shell pm grant com.ingun.explorer android.permission.POST_NOTIFICATIONS || true
+tap 'ทำรายการใหม่'; tap 'เลือกไฟล์'; sleep 4; tap locked.ingun; sleep 4
+tap --field; typed open-sesame
+tap 'แตกไฟล์'; sleep 6; shot 9-explorer-button
+tap 'เปิดใน IngUn Explorer'; shot 9-explorer 10
+adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep com.ingun.explorer
+tap --see hello.txt
+# The system's picker shows recent files first, and android_tour.sh needs room for its own there.
+adb shell ls -R "'$D/IngUn Compress'"
+adb shell "rm -r '$D/IngUn Compress/locked'*"
+adb shell am start -n $P/.MainActivity; sleep 3
 # The same into a folder of choice, first by the app's own list and then, without access to all files, by the system's.
 opens() { tap 'เลือกไฟล์'; sleep 3; tap locked.ingun; sleep 4; adb shell input swipe 540 1700 540 900 300; tap 'เลือกโฟลเดอร์'; sleep 3; }
 takes() { shot "9-$1-chosen"; tap --see "$1"; tap --field; typed open-sesame; tap 'แตกไฟล์'; sleep 6; shot "9-$1-done"; tap --see 'เสร็จแล้ว'; adb shell ls -R "$D/$1" | grep hello.txt; }
@@ -70,6 +85,7 @@ tap 'USE THIS FOLDER'; shot 9-system-asks; python3 tool/ci/tap.py --last ALLOW |
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow; adb shell am force-stop $P
 # The system's list opens where it was last, and what follows expects Downloads.
 for x in com.google.android.documentsui com.android.documentsui; do adb shell pm clear $x || true; done
+adb shell rm -r $D/BoxA $D/BoxB
 adb shell am start -W -n $P/.MainActivity; sleep 6
 tap 'กุญแจ'; shot 10-keys
 tap --last 'ตั้งค่า'; shot 12-settings; adb shell input swipe 540 1700 540 400 300; shot 13-settings-end

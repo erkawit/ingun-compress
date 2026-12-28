@@ -21,6 +21,13 @@ class AppDelegate: FlutterAppDelegate {
       if call.method == "defaults", let types = call.arguments as? [String] {
         return result(Dictionary(uniqueKeysWithValues: types.map { ($0, Self.opener($0)) }))
       }
+      if call.method == "hasExplorer" { return result(Self.explorer != nil) }
+      if call.method == "showInExplorer", let folder = call.arguments as? String {
+        guard let app = Self.explorer else { return result(FlutterError(code: "io", message: nil, details: nil)) }
+        return NSWorkspace.shared.open([URL(fileURLWithPath: folder)], withApplicationAt: app, configuration: .init()) { _, error in
+          DispatchQueue.main.async { result(error.map { FlutterError(code: "io", message: $0.localizedDescription, details: nil) }) }
+        }
+      }
       if call.method == "setDefaults", let types = call.arguments as? [String] {
         let path = Bundle.main.bundlePath
         // The system would remember a place that is gone after the disk image closes.
@@ -36,6 +43,9 @@ class AppDelegate: FlutterAppDelegate {
     }
     channel = c
   }
+
+  /// Where IngUn Explorer is, the file manager beside this app.
+  private static var explorer: URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.ingun.explorer") }
 
   /// Whether this app, another one, or none opens such files.
   private static func opener(_ ext: String) -> String {

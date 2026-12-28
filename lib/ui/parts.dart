@@ -370,9 +370,39 @@ class SaveTo extends StatelessWidget {
   }
 }
 
+/// Leads to a result: in IngUn Explorer where that is installed, else in the system's file manager.
+class ShowButton extends StatefulWidget {
+  const ShowButton(this.path, {super.key});
+  final String path;
+  @override
+  State<ShowButton> createState() => _ShowButtonState();
+}
+
+class _ShowButtonState extends State<ShowButton> {
+  final explorer = hasExplorer();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: explorer,
+        builder: (context, s) {
+          final has = s.data ?? false;
+          // Phones have no file manager that every one of them could be asked for.
+          if (!has && phone) return const SizedBox();
+          return OutlinedButton.icon(
+            onPressed: () => tried(context, has ? showInExplorer(widget.path) : reveal(widget.path)),
+            icon: const Icon(Icons.folder_open, size: 18),
+            label: Text(t(has ? 'showInExplorer' : 'showInFolder')),
+          );
+        },
+      );
+}
+
 class ResultButtons extends StatelessWidget {
-  const ResultButtons({super.key, required this.paths, required this.onAgain, this.shareable = true});
+  const ResultButtons({super.key, required this.paths, required this.onAgain, this.place, this.shareable = true});
   final List<String> paths;
+
+  /// Where the result is for other apps, when that is not the first of [paths].
+  final String? place;
   final VoidCallback onAgain;
   final bool shareable;
   @override
@@ -394,9 +424,7 @@ class ResultButtons extends StatelessWidget {
                 label: Text(t('share')),
               ),
             ),
-          if (!phone)
-            OutlinedButton.icon(
-                onPressed: () => reveal(paths.first), icon: const Icon(Icons.folder_open, size: 18), label: Text(t('showInFolder'))),
+          if (paths.isNotEmpty) ShowButton(place ?? paths.first),
           OutlinedButton(onPressed: onAgain, child: Text(t('again'))),
         ]),
       );

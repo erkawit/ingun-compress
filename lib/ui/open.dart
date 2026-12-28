@@ -135,10 +135,11 @@ class OpenPageState extends State<OpenPage> {
         'password': lock == 'password' ? pass.text : null,
         'only': chosen.toList(),
       });
-      if (!android || to == null) {
-        await publish(r['path'] as String, to: system?.address);
-      } else {
+      if (android && to != null) {
         await announce(r['path'] as String);
+        r['place'] = r['path'];
+      } else {
+        r['place'] = await publish(r['path'] as String, to: system?.address);
       }
       pass.clear();
       if (mounted) setState(() => opened = r as Map<String, dynamic>);
@@ -290,7 +291,8 @@ class OpenPageState extends State<OpenPage> {
       ],
       Hint(android && (tree ?? folder) != null ? t('savedIn', [tree?.name ?? shownFolder(folder!)]) : savedWhere(o['path']), icon: Icons.folder_outlined),
       if (skipped.isNotEmpty) Hint(t('skipped', [skipped.length, skipped.take(5).join(', ')]), icon: Icons.info_outline),
-      ResultButtons(paths: [o['path']], onAgain: reset, shareable: false),
+      // Without a place there is nothing to lead to but this app's private copy.
+      ResultButtons(paths: [if (o['place'] != null) o['path']], place: o['place'], onAgain: reset, shareable: false),
     ]);
   }
 }

@@ -65,7 +65,7 @@ class PicturesPageState extends State<PicturesPage> {
       });
       final l = (r as List).cast<Map<String, dynamic>>();
       for (final x in l) {
-        if (x['path'] != null) await publish(x['path'] as String);
+        if (x['path'] != null) x['place'] = await publish(x['path'] as String);
       }
       if (mounted) setState(() => done = l);
     } catch (e) {
@@ -183,7 +183,7 @@ class PicturesPageState extends State<PicturesPage> {
       Text(t('shrunk', [ok.length, bytes(from), bytes(to)])),
       if (less > 0) Text(t('saved', [less]), style: TextStyle(color: cs.primary, fontSize: 22, fontWeight: FontWeight.w700)),
       Hint(savedWhere(ok.first['path']), icon: Icons.folder_outlined),
-      ResultButtons(paths: [for (final r in ok) r['path'] as String], onAgain: reset),
+      ResultButtons(paths: [for (final r in ok) r['path'] as String], place: ok.first['place'], onAgain: reset),
     ]);
   }
 }

@@ -259,6 +259,48 @@ void main() {
     app.theme = ThemeMode.system;
   });
 
+  testWidgets('results open in IngUn Explorer where it is installed', (w) async {
+    const c = MethodChannel('ingun/system');
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final shown = <String>[];
+    var installed = true;
+    m.setMockMethodCallHandler(c, (call) async {
+      if (call.method == 'hasExplorer') return installed;
+      if (call.method == 'showInExplorer') shown.add(call.arguments as String);
+      return null;
+    });
+    addTearDown(() {
+      m.setMockMethodCallHandler(c, null);
+      // The next test starts where nobody has been.
+      app.folder = null;
+    });
+    final a = make('ก ข.txt');
+    Future<void> pack() async {
+      await start(w, const Size(1300, 800), files: [a.path]);
+      await until(w, () => find.widgetWithText(FilledButton, t('doCompress')).evaluate().isNotEmpty, 'the button');
+      await tap(w, find.widgetWithText(FilledButton, t('doCompress')));
+      await until(w, () => sees(t('done')), 'the archive');
+    }
+
+    // A file leads to its folder.
+    await pack();
+    await until(w, () => sees(t('showInExplorer')), 'the way there');
+    expect(sees(t('showInFolder')), isFalse);
+    await tap(w, find.text(t('showInExplorer')));
+    await until(w, () => shown.isNotEmpty, 'the other app');
+    expect(shown, [dir.path]);
+    // A folder opens itself.
+    final sub = Directory(p.join(dir.path, 'ก'))..createSync();
+    await w.runAsync(() => showInExplorer(sub.path));
+    expect(shown.last, sub.path);
+    await w.pumpWidget(const SizedBox());
+
+    installed = false;
+    await pack();
+    await until(w, () => sees(t('showInFolder')), 'the usual way');
+    expect(sees(t('showInExplorer')), isFalse);
+  });
+
   final published = <Map<String, String?>>[];
 
   /// Answers for Android: [allowed] says whether the files may be listed.
@@ -268,6 +310,7 @@ void main() {
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     m.setMockMethodCallHandler(c, (call) async => switch (call.method) {
           'opened' => <String>[],
+          'hasExplorer' => true,
           'mayBrowse' || 'mayWrite' => allowed(),
           'pickTree' => ['content://cards/tree/box', 'กล่อง'],
           'publish' => published.add((call.arguments as Map).cast()),
@@ -354,9 +397,33 @@ void main() {
       await tap(w, find.text(t('extractAll')));
       await until(w, () => sees(t('done')), 'the file');
       expect(sees(t('savedIn', [p.join(dir.path, 'งาน', 'ใหม่')])), isTrue);
+      await until(w, () => sees(t('showInExplorer')), 'the way there');
     }
     expect(File(p.join(dir.path, 'งาน', 'ใหม่', 'ใน.txt')).readAsStringSync(), f.readAsStringSync());
     expect(published, isEmpty);
+  });
+
+  testWidgets('Android asks the system for a folder without access to all files', (w) async {
+    beAndroid(w, () => false);
+    published.clear();
+    final f = make('ใน.txt');
+    final zip = p.join(dir.path, 'ชุด.zip');
+    await w.runAsync(() => Job().run('pack', {'inputs': [f.path], 'output': zip, 'format': 'zip', 'level': 'fast', 'lock': 'none'}));
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    m.setMockMethodCallHandler(paths, (_) async => dir.path);
+    addTearDown(() => m.setMockMethodCallHandler(paths, null));
+    await start(w, const Size(420, 800), files: [zip]);
+    await until(w, () => sees(t('extractAll')), 'the archive');
+    await tap(w, find.text(t('chooseFolder')));
+    await until(w, () => sees('กล่อง'), 'the folder');
+    await tap(w, find.text(t('extractAll')));
+    await until(w, () => sees(t('done')), 'the file');
+    expect(published.single['to'], 'content://cards/tree/box');
+    expect(sees(t('savedIn', ['กล่อง'])), isTrue);
+    // Only the private copy has a path, and nobody should be led there.
+    await w.pump(const Duration(milliseconds: 400));
+    expect(sees(t('showInExplorer')), isFalse);
   });
 
   testWidgets('a computer takes files out into a folder of choice', (w) async {

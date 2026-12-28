@@ -91,8 +91,11 @@ Future<String> outputFolder(String? beside) async {
 }
 
 /// Copies a result to Downloads on Android, or [to] a folder from [pickTree]. Elsewhere it is already in place.
-Future<void> publish(String path, {String? to}) async {
-  if (android) await _system.invokeMethod<String>('publish', {'path': path, 'to': to});
+/// Returns where it is then, which nobody can tell for a folder from [pickTree].
+Future<String?> publish(String path, {String? to}) async {
+  if (!android) return path;
+  final there = await _system.invokeMethod<String>('publish', {'path': path, 'to': to});
+  return to == null ? there ?? path : null;
 }
 
 /// Where to find the result, in words, on phones.
@@ -110,6 +113,27 @@ Future<void> reveal(String path) async {
     await Process.run('open', ['-R', path]);
   } else if (Platform.isLinux) {
     await Process.run('xdg-open', [p.dirname(path)]);
+  }
+}
+
+/// Whether IngUn Explorer, the file manager beside this app, is installed. There is none for Linux and iOS.
+Future<bool> hasExplorer() async {
+  try {
+    return await _system.invokeMethod<bool>('hasExplorer') ?? false;
+  } on MissingPluginException {
+    return false;
+  }
+}
+
+/// Shows a folder, or the folder a file is in, in IngUn Explorer. The system's own file manager steps in when that fails.
+Future<void> showInExplorer(String path) async {
+  final folder = await FileSystemEntity.isDirectory(path) ? path : p.dirname(path);
+  try {
+    await _system.invokeMethod<void>('showInExplorer', folder);
+  } on PlatformException {
+    // Removed a moment ago, for example.
+    if (phone) rethrow;
+    await reveal(path);
   }
 }
 

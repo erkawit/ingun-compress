@@ -26,6 +26,43 @@ const wchar_t* SettingsPage() {
   return nullptr;
 }
 
+// Where IngUn Explorer, the file manager beside this app, was installed. Its
+// installer leaves the folder here, for one person or for the whole computer.
+std::wstring ExplorerPath() {
+  const wchar_t* key =
+      L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\"
+      L"{6E1E2B57-3C0C-4E0B-9C53-1A6E0F2D7A41}_is1";
+  for (HKEY root : {HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE}) {
+    wchar_t folder[1024];
+    DWORD size = sizeof(folder);
+    if (RegGetValueW(root, key, L"InstallLocation", RRF_RT_REG_SZ, nullptr,
+                     folder, &size) != ERROR_SUCCESS) {
+      continue;
+    }
+    std::wstring exe = folder;
+    if (!exe.empty() && exe.back() != L'\\') exe += L'\\';
+    exe += L"IngUnExplorer.exe";
+    if (GetFileAttributesW(exe.c_str()) != INVALID_FILE_ATTRIBUTES) return exe;
+  }
+  return L"";
+}
+
+bool ShowInExplorer(HWND window, const std::string& folder) {
+  const std::wstring exe = ExplorerPath();
+  const int length = MultiByteToWideChar(CP_UTF8, 0, folder.c_str(), -1,
+                                         nullptr, 0);
+  if (exe.empty() || length == 0) return false;
+  std::wstring path(length, L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, folder.c_str(), -1, path.data(), length);
+  path.resize(length - 1);
+  // A last backslash would swallow the quote after it.
+  if (!path.empty() && path.back() == L'\\') path += L'\\';
+  const std::wstring quoted = L"\"" + path + L"\"";
+  const auto code = reinterpret_cast<INT_PTR>(ShellExecuteW(
+      window, L"open", exe.c_str(), quoted.c_str(), nullptr, SW_SHOWNORMAL));
+  return code > 32;
+}
+
 // Whether this app, another one, or none opens files with this ending.
 std::string Opener(const std::string& type) {
   std::string answer = "none";
@@ -96,6 +133,14 @@ bool FlutterWindow::OnCreate() {
             flutter::EncodableValue(Opener(name));
       }
       return result->Success(flutter::EncodableValue(answer));
+    }
+    if (call.method_name() == "hasExplorer") {
+      return result->Success(flutter::EncodableValue(!ExplorerPath().empty()));
+    }
+    const auto* folder = std::get_if<std::string>(call.arguments());
+    if (call.method_name() == "showInExplorer" && folder) {
+      return ShowInExplorer(GetHandle(), *folder) ? result->Success()
+                                                  : result->Error("io");
     }
     const auto* theme = std::get_if<std::string>(call.arguments());
     if (call.method_name() != "theme" || !theme) {

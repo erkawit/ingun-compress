@@ -186,6 +186,8 @@ class BrowsePageState extends State<BrowsePage> with WidgetsBindingObserver {
           height: 42,
           child: Row(children: [Icon(icon, size: 20), const SizedBox(width: 12), Text(text)]),
         );
+    final explorer = await hasExplorer();
+    if (!mounted) return;
     final f = await showMenu<VoidCallback>(
       context: context,
       position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
@@ -195,7 +197,10 @@ class BrowsePageState extends State<BrowsePage> with WidgetsBindingObserver {
         if (_archive(l)) item(Icons.unarchive_outlined, t('extract'), () => widget.onExtract(x.id)),
         if (_pictures(l)) item(Icons.photo_size_select_large, t('pictures'), () => widget.onShrink(paths)),
         const PopupMenuDivider(),
-        item(Icons.folder_outlined, t('showInFolder'), () => tried(context, reveal(x.id))),
+        if (explorer)
+          item(Icons.folder_outlined, t('showInExplorer'), () => tried(context, showInExplorer(x.id)))
+        else
+          item(Icons.folder_outlined, t('showInFolder'), () => tried(context, reveal(x.id))),
         item(Icons.copy, t('copyPath'), () => copyText(context, paths.join('\n'), t('copied'))),
       ],
     );
