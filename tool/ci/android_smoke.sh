@@ -73,4 +73,6 @@ tap 'กุญแจ'; shot 10-keys
 tap --last 'ตั้งค่า'; shot 12-settings; adb shell input swipe 540 1700 540 400 300; shot 13-settings-end
 adb shell cmd uimode night yes; tap 'ลดขนาดรูป'; shot 11-dark 3
 adb logcat -d -s flutter:V AndroidRuntime:E > shots/log.txt
-! grep -E "FATAL|Unhandled Exception|EXCEPTION CAUGHT" shots/log.txt
+# The tool that reads the screen crashes at times too, under a process of its own.
+grep -A 3 FATAL shots/log.txt || true
+! grep -E "Process: $P\b|Unhandled Exception|EXCEPTION CAUGHT" shots/log.txt
