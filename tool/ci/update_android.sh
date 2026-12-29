@@ -18,13 +18,14 @@ adb shell cmd locale set-app-locales $P --locales th
 adb shell am start -W -n $P/.MainActivity; shot 1-offer 20
 tap --see "$TO"
 tap --last 'อัปเดต'; shot 2-pressed
-for i in $(seq 30); do
-  adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -q packageinstaller && break
+# Android may ask first, or install at once.
+for i in $(seq 60); do
+  [ "$(installed)" != "$TO" ] || break
+  if [ -z "$asked" ] && adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -q packageinstaller; then
+    shot 3-system-asks; tap --last Update; asked=1
+  fi
   sleep 5
 done
-shot 3-system-asks
-tap --last Update
-for i in $(seq 30); do [ "$(installed)" != "$TO" ] || break; sleep 5; done
 [ "$(installed)" = "$TO" ]
 adb shell am start -W -n $P/.MainActivity; shot 4-after 8
 adb shell pidof $P
