@@ -104,9 +104,9 @@ const keys = async () => {
 const live = k => R.published && R[k].url;
 const dl = (k, name) => live(k) ? `<a class="btn" href="${R[k].url}">${icon("down")}${L("ดาวน์โหลดสำหรับ ", "Download for ") + name}</a>` : `<span class="wait">${icon("clock")}${L("กำลังเตรียมดาวน์โหลด", "Download coming soon")}</span>`;
 // Under the main button: the portable version, and a pointer to the first-open steps (the installers are not signed yet).
-const extra = k => !live(k) ? "" : (R[k].portable ? `<p class="also"><a href="${R[k].portable}">${L("รุ่นพกพา ไม่ต้องติดตั้ง", "Portable, no installation")}</a> ${R[k].portableSize}</p>` : "") + (k === "android" ? `<p class="also">${L("มีแอพรุ่นก่อนอยู่แล้ว ต้องสำรองกุญแจและถอนก่อน", "Have an earlier copy? Back up your key and remove it first.")} <a href="manual.html#install">${L("ดูวิธีทำ", "See how")}</a></p>` : `<p class="also">${L("เปิดครั้งแรกเครื่องจะเตือน", "You will see a warning the first time.")} <a href="#first-open">${L("ดูวิธีเปิด", "How to open it")}</a></p>`);
+const extra = k => !live(k) ? "" : k === "linux" ? R.linux.files.map(([n, l]) => `<p class="also">${n}: ${l.map(([x, u]) => `<a href="${u}">${x}</a>`).join(" · ")}</p>`).join("") + `<p class="also">${L("ไม่แน่ใจว่าเลือกแบบไหน", "Not sure which one?")} <a href="#first-open">${L("ดูวิธีเลือกและเปิด", "How to choose and open it")}</a></p>` : (R[k].portable ? `<p class="also"><a href="${R[k].portable}">${L("รุ่นพกพา ไม่ต้องติดตั้ง", "Portable, no installation")}</a> ${R[k].portableSize}</p>` : "") + (k === "android" ? `<p class="also">${L("เคยติดตั้งก่อน 27 ธ.ค. 2026 ต้องสำรองกุญแจและถอนก่อน", "Installed before 27 Dec 2026? Back up your key and remove it first.")} <a href="manual.html#install">${L("ดูวิธีทำ", "See how")}</a></p>` : `<p class="also">${L("เปิดครั้งแรกเครื่องจะเตือน", "You will see a warning the first time.")} <a href="#first-open">${L("ดูวิธีเปิด", "How to open it")}</a></p>`);
 const list = (id, a) => $(id).innerHTML = a.map(x => `<li>${x}</li>`).join("");
-const OS = [["windows", "Windows"], ["mac", "Mac"], ["android", "Android"]];
+const OS = [["windows", "Windows"], ["mac", "Mac"], ["linux", "Linux"], ["android", "Android"]];
 let first = true;
 window.onLang = () => {
   showResult(); say();
@@ -115,7 +115,7 @@ window.onLang = () => {
   list("fc", R.formats.create); list("fo", R.formats.open); list("fi", R.formats.images);
   $("dev").hidden = R.published;
   const up = OS.filter(o => live(o[0]));
-  $("herodl").innerHTML = up.length ? up.map(o => dl(...o)).join("") : `<a class="btn" href="#try">${L("ลองบีบรูปในหน้านี้", "Try shrinking a picture")}</a><a class="wait" href="#keys" style="text-decoration:none">${L("ดูการล็อกด้วยกุญแจ", "See how key locking works")}</a>`;
+  $("herodl").innerHTML = up.length ? up.map(([k, n]) => k === "linux" ? `<a class="btn" href="#download">${icon("down")}${L("ดาวน์โหลดสำหรับ ", "Download for ") + n}</a>` : dl(k, n)).join("") : `<a class="btn" href="#try">${L("ลองบีบรูปในหน้านี้", "Try shrinking a picture")}</a><a class="wait" href="#keys" style="text-decoration:none">${L("ดูการล็อกด้วยกุญแจ", "See how key locking works")}</a>`;
   $("get").innerHTML = OS.map(([k, n]) => `<div><h3>${n}</h3><p>${R[k].requires}<br>${L("รุ่น ", "Version ") + R.version}, ${R[k].size}</p>${dl(k, n)}${extra(k)}</div>`).join("") + `<div><h3>iPhone, iPad</h3><p>${L("กำลังเตรียม จะตามมาหลังรุ่นแรก", "Being prepared, to follow the first release")}</p><span class="wait">${icon("clock")}${L("รออัปเดต", "Coming later")}</span></div>`;
   $("sums").hidden = !(R.published && R.sums);
   $("sums").innerHTML = `<a href="${R.sums}">${L("ค่า SHA-256 สำหรับตรวจไฟล์", "SHA-256 values to check your download")}</a>`;

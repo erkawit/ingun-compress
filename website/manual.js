@@ -3,9 +3,9 @@
 const $ = id => document.getElementById(id), root = document.documentElement;
 const store = (k, v) => { try { if (v === undefined) return localStorage[k]; localStorage[k] = v } catch {} };
 const { GROUPS, PAGES, TOUR, KEYS, SHOTS } = window.MANUAL;
-const DEVICES = [["windows", "Windows"], ["mac", "Mac"], ["android", "Android"]];
+const DEVICES = [["windows", "Windows"], ["mac", "Mac"], ["linux", "Linux"], ["android", "Android"]];
 let lang = store("lang") || (/^th/i.test(navigator.language) ? "th" : "en");
-let device = store("compressDevice"); if (!DEVICES.some(d => d[0] === device)) device = /Android/i.test(navigator.userAgent) ? "android" : /Mac/i.test(navigator.userAgent) ? "mac" : "windows";
+let device = store("compressDevice"); if (!DEVICES.some(d => d[0] === device)) device = /Android/i.test(navigator.userAgent) ? "android" : /Mac/i.test(navigator.userAgent) ? "mac" : /Linux/i.test(navigator.userAgent) ? "linux" : "windows";
 let read = new Set((store("compressRead") || "").split(",").filter(id => PAGES.slice(1).some(p => p.id === id)));
 const TOTAL = PAGES.length - 1; // the welcome page is not a chapter
 let page = PAGES[0];
